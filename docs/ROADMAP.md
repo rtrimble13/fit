@@ -28,7 +28,7 @@ Methodology decisions referenced here are recorded in the [ADRs](adr/README.md).
 | Milestone | Theme | Status |
 |-----------|-------|--------|
 | M1 | MVP: curves, fixed-rate bonds, horizon analysis, portfolio and pre-trade | Delivered (0.1.0) |
-| M2 | Curve depth | In progress (0.2.0 to 0.6.0 deliver parts of it) |
+| M2 | Curve depth | In progress (0.2.0 to 0.7.0 deliver parts of it) |
 | M3 | Instrument coverage | Planned |
 | M4 | Portfolio and risk depth | Planned |
 | M5 | Integration and performance | Planned |
@@ -85,7 +85,7 @@ roadmap item where noted.
 | Curve construction | Parametric fits are to quoted rates with equal weights; no fit to clean bond prices, no weighting, no smoothing spline | M2 |
 | Interpolation | The default, `flat-forward`, has forwards that are discontinuous at nodes, and `cubic-zero` can oscillate; `monotone-convex` avoids both but is not yet the default | M2 |
 | Extrapolation | Beyond the last pillar the zero rate or the last forward is held flat, selectable with `--extrapolation`; no ultimate-forward-rate method | Not scheduled |
-| Calendars | Only weekends-only, a rule-based US government bond calendar and user-supplied holiday files; the rule-based calendar knows only a handful of historical ad hoc market closures | M2 |
+| Calendars | Weekends-only and rule-based US government bond, TARGET, UK and Japan calendars, alone or joined, plus user holiday files; one-off closures are in tables that need a release to extend, and no other centres | M2 |
 | Instruments | Fixed-rate bullets and zeros only | M3 |
 | Yield conventions | Street convention only; no US Treasury final-period simple yield, no money-market or discount yields for bills | M3 |
 | Settlement | No ex-dividend periods; no odd long first/last coupon handling beyond a short front stub | M3 |
@@ -129,7 +129,7 @@ The following are outside the intended scope of `fit` and are not planned:
 | Additional instruments for construction | Interest-rate futures with convexity adjustment, FRAs, swaps with explicit fixed/floating leg conventions, basis swaps. *Delivered: FRAs and quarterly IMM futures with an input convexity adjustment (0.3.0); basis swaps against a reference curve ([ADR 0019](adr/0019-basis-swaps-and-reference-curves.md), 0.4.0); payment lags on swap legs (0.5.0). Open: further leg conventions, a convexity model.* |
 | Turn-of-year and jumps | Explicit jump pillars; step-function overlay for central-bank meeting dates |
 | Extrapolation choices | Flat forward and flat zero extrapolation, selectable and documented. *Delivered: `--extrapolation` ([ADR 0015](adr/0015-selectable-extrapolation.md)).* |
-| Calendars | TARGET, UK, Japan and joint calendars; data-driven holiday tables with effective dates; calendar validation against published schedules |
+| Calendars | TARGET, UK, Japan and joint calendars; data-driven holiday tables with effective dates; calendar validation against published schedules. *Delivered: `target`, `uk`, `japan` and `+`-joined calendars, validated every day 1990-2060 against two independent sources ([ADR 0021](adr/0021-market-and-joint-calendars.md), 0.7.0). Open: user-supplied holiday rule tables with effective dates.* |
 | Curve analytics | Par curve and forward curve output grids, curve differencing between two dates or two builds, rich/cheap residuals of bonds against a fitted curve |
 | Curve persistence | Save a built curve and reload it without re-bootstrapping |
 

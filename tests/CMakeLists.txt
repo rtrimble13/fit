@@ -12,7 +12,8 @@ add_executable(fit_unit_tests
 target_include_directories(fit_unit_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party)
 target_link_libraries(fit_unit_tests PRIVATE fit_core fit_options)
 target_compile_definitions(fit_unit_tests PRIVATE
-  FIT_EXAMPLES_DIR="${PROJECT_SOURCE_DIR}/examples/data")
+  FIT_EXAMPLES_DIR="${PROJECT_SOURCE_DIR}/examples/data"
+  FIT_TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/tests/data")
 
 add_test(NAME unit COMMAND fit_unit_tests)
 

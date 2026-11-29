@@ -46,7 +46,10 @@ std::vector<OptionSpec> curve_options(bool required, bool select) {
          "nelson-siegel | svensson: fit the curve to the quotes by least squares instead of "
          "bootstrapping them (replaces --interp and --extrapolation)",
          "", false},
-        {"calendar", "NAME", "business-day calendar: none | weekends | us", "weekends", false},
+        {"calendar", "NAME",
+         "business-day calendar: none | weekends | us | target | uk | japan, or several joined "
+         "with + for a joint calendar (e.g. us+target)",
+         "weekends", false},
         {"holidays", "FILE", "extra holidays, one ISO date per line", "", false},
         {"spot-lag", "DAYS", "business days from as-of to quote start dates", "0", false},
         {"payment-lag", "DAYS",

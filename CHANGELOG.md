@@ -16,6 +16,30 @@ until the next release. See [docs/versioning-and-releases.md](docs/versioning-an
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-29
+
+TARGET, UK and Japan calendars, and joint calendars. Existing outputs are unchanged.
+
+### Added
+
+- Calendars `target` (TARGET2 closing days), `uk` (England and Wales bank holidays) and `japan`
+  (national holidays with substitute and citizens' holidays, plus the banks' 2-3 January and
+  31 December), wherever a calendar is named: `--calendar` and the curve-set `calendar` column.
+  See [METHODOLOGY.md](docs/METHODOLOGY.md#1-dates-and-calendars) and
+  [ADR 0021](docs/adr/0021-market-and-joint-calendars.md).
+- Joint calendars: names joined with `+`, such as `us+target`, give a business day only where
+  every calendar named has one.
+- Validated every day from 1990 to 2060 against reference lists that two independent sources
+  agree on: QuantLib 1.44 and python-holidays 0.109. The lists are in `tests/data/calendars/`,
+  written by `tools/calendar_reference.py`. Before 2004, QuantLib's Japan calendar differs on 27
+  days from the official dates, which are used.
+- Library: `Calendar::joined`, `japan_vernal_equinox`, `japan_autumnal_equinox`.
+
+### Changed
+
+- The unknown-calendar message lists the new names, and `--calendar`'s help describes joint
+  calendars.
+
 ## [0.6.0] - 2026-11-27
 
 Nelson-Siegel and Svensson curve fitting, and faster curve builds. Existing outputs are

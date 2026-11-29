@@ -70,7 +70,7 @@ $ cmake --preset release
 $ cmake --build --preset release
 $ ctest --preset release
 $ build/release/fit --version
-fit 0.6.0
+fit 0.7.0
 ```
 
 Install to a prefix (optional):
@@ -232,7 +232,7 @@ Option groups shared across commands:
 
 | Group | Options |
 |-------|---------|
-| Curve | `--curve FILE`, or `--discount-curve FILE --projection-curve FILE`, or `--curve-set FILE`; `--curve-name NAME` (not on `curve build`); `--asof DATE` `--interp flat-forward\|linear-zero\|cubic-zero\|monotone-cubic\|monotone-convex` `--extrapolation flat-forward\|flat-zero` or `--fit nelson-siegel\|svensson` `--calendar none\|weekends\|us` `--holidays FILE` `--spot-lag DAYS` `--payment-lag DAYS` |
+| Curve | `--curve FILE`, or `--discount-curve FILE --projection-curve FILE`, or `--curve-set FILE`; `--curve-name NAME` (not on `curve build`); `--asof DATE` `--interp flat-forward\|linear-zero\|cubic-zero\|monotone-cubic\|monotone-convex` `--extrapolation flat-forward\|flat-zero` or `--fit nelson-siegel\|svensson` `--calendar none\|weekends\|us\|target\|uk\|japan` (or several joined with `+`) `--holidays FILE` `--spot-lag DAYS` `--payment-lag DAYS` |
 | Bond | `--maturity DATE` `--coupon PCT` `--frequency 1\|2\|4\|12` `--daycount DC` `--issue DATE` `--settle DATE` `--settle-days N` `--no-eom` |
 | Mark | one of `--price PX` (clean), `--yield PCT`, `--zspread BP`; none means "on the curve, no spread" |
 | Risk | `--key-tenors LIST` `--bump-bp BP` |
@@ -374,7 +374,8 @@ Numerical output is tested against sources independent of this code:
 - SciPy, for the cubic and monotone cubic interpolators;
 - QuantLib's convex monotone interpolation and bootstrap, set to the published Hagan-West
   method, and hand calculations, for the monotone convex interpolator;
-- QuantLib's US government bond calendar, day for day from 1990 to 2060;
+- QuantLib's US government bond, TARGET and UK settlement calendars, and the `holidays` package's
+  TARGET2, England and Wales and Japanese holidays, day for day from 1990 to 2060;
 - exact identities: every curve reprices its inputs, price and yield round-trip, key-rate
   DV01s sum to the parallel DV01, and horizon P&L components sum to the total.
 
@@ -399,7 +400,8 @@ fit is pre-1.0. The main things it does not do, each scheduled in the
   risk, no VaR.
 - **Forecasting:** deterministic scenarios at constant spread; no financing leg.
 - **Portfolio:** single currency, one settlement date per run, no grouping hierarchy.
-- **Calendars:** weekends, a rule-based US government bond calendar, and user holiday files.
+- **Calendars:** weekends, and rule-based US government bond, TARGET, UK and Japan calendars,
+  alone or joined, plus user holiday files. No other centres, and no early closes.
 - **Data:** file inputs only. The example data is illustrative, not real market data.
 
 `fit` is an analytical tool. It does not execute trades, and its output is not investment

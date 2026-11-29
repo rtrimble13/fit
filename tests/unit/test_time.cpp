@@ -6,6 +6,10 @@
 
 #include <doctest/doctest.h>
 
+#include <fstream>
+#include <set>
+#include <string>
+
 using namespace fit;
 
 TEST_CASE("date: construction, parsing and round trips") {
@@ -95,6 +99,120 @@ TEST_CASE("calendar: US government bond holidays (cross-checked against QuantLib
     CHECK(us.is_business_day(Date(2021, 6, 18)));  // Juneteenth not yet a market holiday
     CHECK(us.is_business_day(Date(2026, 11, 17)));
     CHECK(easter_sunday(2026) == Date(2026, 4, 5));
+}
+
+namespace {
+
+// The weekday holidays in tests/data/calendars/<name>.txt, written by
+// tools/calendar_reference.py from two independent sources each.
+std::set<Date> reference_holidays(const std::string& name) {
+    std::ifstream in(std::string(FIT_TEST_DATA_DIR) + "/calendars/" + name + ".txt");
+    REQUIRE(in.good());
+    std::set<Date> dates;
+    std::string line;
+    while (std::getline(in, line)) {
+        if (!line.empty() && line[0] != '#') {
+            dates.insert(Date::parse(line));
+        }
+    }
+    return dates;
+}
+
+} // namespace
+
+TEST_CASE("calendar: every day from 1990 to 2060 matches the reference lists") {
+    // Reference: TARGET from QuantLib 1.44 TARGET and python-holidays XECB (the ECB's TARGET2
+    // closing days, from 1999); UK from QuantLib UnitedKingdom(Settlement) and python-holidays
+    // UnitedKingdom(ENG); Japan from python-holidays Japan with the banks' 2-3 January and
+    // 31 December, which QuantLib Japan also matches from 2004; US from QuantLib
+    // UnitedStates(GovernmentBond). Every day is compared, so a missing or an extra holiday
+    // fails.
+    for (const char* name : {"target", "uk", "japan", "us"}) {
+        CAPTURE(name);
+        const Calendar calendar = Calendar::from_name(name);
+        const std::set<Date> holidays = reference_holidays(name);
+        CHECK(holidays.size() > 300);
+        int wrong = 0;
+        for (Date d(1990, 1, 1); d <= Date(2060, 12, 31); d = d + 1) {
+            const bool weekend = d.weekday() == Weekday::Saturday || d.weekday() == Weekday::Sunday;
+            const bool expected = weekend || holidays.contains(d);
+            if (calendar.is_holiday(d) != expected) {
+                ++wrong;
+                CAPTURE(d.to_string());
+                CHECK(calendar.is_holiday(d) == expected);
+            }
+        }
+        CHECK(wrong == 0);
+    }
+}
+
+TEST_CASE("calendar: published one-off and moved holidays") {
+    const Calendar uk = Calendar::from_name("uk");
+    CHECK(uk.is_holiday(Date(2022, 9, 19)));      // the Queen's state funeral
+    CHECK(uk.is_holiday(Date(2023, 5, 8)));       // the King's coronation
+    CHECK(uk.is_holiday(Date(2022, 6, 2)));       // Spring bank holiday, moved for the Jubilee
+    CHECK(uk.is_holiday(Date(2022, 6, 3)));       // Platinum Jubilee
+    CHECK(uk.is_business_day(Date(2022, 5, 30))); // the last Monday of May that year
+    CHECK(uk.is_holiday(Date(2020, 5, 8)));       // Early May moved to VE Day
+    CHECK(uk.is_business_day(Date(2020, 5, 4)));
+    CHECK(uk.is_holiday(Date(2021, 12, 28))); // Boxing Day (Sunday) observed on Tuesday
+    CHECK(uk.is_holiday(Date(2027, 1, 1)));
+
+    const Calendar japan = Calendar::from_name("japan");
+    CHECK(japan.is_holiday(Date(2019, 4, 30))); // abdication, enthronement and the holidays
+    CHECK(japan.is_holiday(Date(2019, 5, 1)));  // around them
+    CHECK(japan.is_holiday(Date(2019, 5, 2)));
+    CHECK(japan.is_holiday(Date(2019, 10, 22)));
+    CHECK(japan.is_holiday(Date(2020, 7, 24))); // Sports Day moved for the Olympics
+    CHECK(japan.is_business_day(Date(2020, 10, 12)));
+    CHECK(japan.is_holiday(Date(2021, 8, 9)));   // substitute for Mountain Day on Sunday 8 August
+    CHECK(japan.is_holiday(Date(2026, 9, 22)));  // citizens' holiday between two holidays
+    CHECK(japan.is_holiday(Date(2026, 12, 31))); // bank holiday
+    CHECK(japan.is_holiday(Date(2027, 1, 4)) == false);
+    CHECK(japan_vernal_equinox(2026) == 20);
+    CHECK(japan_autumnal_equinox(2026) == 23);
+    CHECK(japan_vernal_equinox(1990) == 21);    // QuantLib's formula gives the 20th
+    CHECK(japan.is_holiday(Date(1999, 3, 22))); // substitute for Sunday 21 March
+
+    const Calendar target = Calendar::from_name("target");
+    CHECK(target.is_holiday(Date(2026, 4, 3))); // Good Friday
+    CHECK(target.is_holiday(Date(2026, 4, 6))); // Easter Monday
+    CHECK(target.is_holiday(Date(2026, 5, 1)));
+    CHECK(target.is_holiday(Date(2001, 12, 31)));
+    CHECK(target.is_business_day(Date(2002, 12, 31)));
+    CHECK(target.is_business_day(Date(2026, 1, 6))); // national holidays are not closing days
+}
+
+TEST_CASE("calendar: joint calendars") {
+    // A joint calendar is open only when all of its calendars are.
+    const Calendar joint = Calendar::from_name("US+Target");
+    CHECK(joint.name() == "us+target");
+    CHECK(joint.is_holiday(Date(2026, 5, 1))); // TARGET closed, US open
+    CHECK(joint.is_holiday(Date(2026, 7, 3))); // US closed, TARGET open
+    CHECK(joint.is_business_day(Date(2026, 11, 17)));
+    CHECK(joint.advance(Date(2026, 4, 30), 1) == Date(2026, 5, 4));
+    CHECK(joint.adjust(Date(2026, 5, 1), BusinessDayConvention::ModifiedFollowing) ==
+          Date(2026, 5, 4));
+    CHECK(Calendar::from_name("uk+japan+us").name() == "uk+japan+us");
+    // Explicit holidays of either side carry over.
+    Calendar a(Calendar::Rules::WeekendsOnly);
+    a.add_holiday(Date(2026, 11, 18));
+    Calendar b(Calendar::Rules::Target);
+    b.add_holiday(Date(2026, 11, 19));
+    const Calendar ab = a.joined(b);
+    CHECK(ab.is_holiday(Date(2026, 11, 18)));
+    CHECK(ab.is_holiday(Date(2026, 11, 19)));
+    CHECK(ab.name() == "weekends+target");
+    // The none calendar adds no holidays, even for weekends, but a joined calendar's do.
+    CHECK(Calendar::from_name("none+uk").is_holiday(Date(2026, 11, 21)));
+    CHECK(Calendar::from_name("none").is_business_day(Date(2026, 11, 21)));
+    for (const char* bad : {"us+", "+uk", "us+mars", "us++uk"}) {
+        CAPTURE(bad);
+        CHECK_THROWS_AS(Calendar::from_name(bad), Error);
+    }
+    CHECK_THROWS_WITH(Calendar::from_name("mars"),
+                      "unknown calendar 'mars' (expected none, weekends, us, target, uk or "
+                      "japan, or several joined by '+')");
 }
 
 TEST_CASE("calendar: adjustment conventions and business-day advance") {
