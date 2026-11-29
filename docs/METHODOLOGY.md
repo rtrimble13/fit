@@ -32,6 +32,10 @@ unless that crosses a month end, then preceding) and `preceding`.
 | `none` | none |
 | `weekends` (default) | Saturdays and Sundays |
 | `us` | weekends plus US government bond market holidays |
+| `target` (alias `eur`) | weekends plus TARGET2 closing days (euro settlement) |
+| `uk` (aliases `gb`, `london`) | weekends plus England and Wales bank holidays (UK settlement) |
+| `japan` (aliases `jp`, `tokyo`) | weekends plus Japanese national holidays and bank holidays |
+| `a+b+...` | a joint calendar: a business day only where every calendar named has one ([ADR 0021](adr/0021-market-and-joint-calendars.md)) |
 
 The `us` calendar is rule-based: New Year's Day (Monday if it falls on a Sunday), Martin
 Luther King Jr. Day, Washington's Birthday, Good Friday (a business day from 1996 when it
@@ -42,6 +46,52 @@ Friday from a Saturday and to Monday from a Sunday. Three historical one-off clo
 included (2004-06-11, 2012-10-30, 2018-12-05). It agrees day for day with QuantLib's
 `UnitedStates(GovernmentBond)` calendar from 1990 to 2060. Early closes are business days.
 `--holidays FILE` adds further dates to any calendar.
+
+The `target` calendar follows the ECB's TARGET2 closing days:
+- New Year's Day and Christmas Day;
+- from 2000, also Good Friday, Easter Monday, 1 May and 26 December;
+- 31 December in 1998, 1999 and 2001.
+
+TARGET began on 4 January 1999; earlier dates follow the same rules.
+
+The `uk` calendar is the England and Wales bank holidays:
+- New Year's Day, Good Friday and Easter Monday;
+- the first and last Mondays of May, and the last Monday of August;
+- Christmas Day and Boxing Day.
+
+New Year's Day, Christmas and Boxing Day move to the next weekdays from a weekend (Christmas
+and Boxing Day to Monday and Tuesday). The one-off changes are kept in a table:
+- the Early May holiday moved to 8 May in 1995 and 2020;
+- the Spring holiday moved for the Golden, Diamond and Platinum Jubilees, which added a day
+  each;
+- the millennium (31 December 1999);
+- the royal wedding (29 April 2011);
+- the Queen's state funeral (19 September 2022);
+- the coronation (8 May 2023).
+
+The `japan` calendar is Japan's national holidays under the Act on National Holidays, plus the
+banks' 2 and 3 January and 31 December:
+- **Fixed dates:**
+  - New Year's Day, National Foundation Day (11 February);
+  - the Emperor's Birthday (23 December 1989-2018, 23 February from 2020);
+  - 29 April, Constitution Memorial Day, 4 May (from 2007) and Children's Day;
+  - Culture Day and Labour Thanksgiving Day.
+- **Equinoxes:** the vernal and autumnal equinox days are given by the approximation the
+  National Astronomical Observatory's announced dates follow from 1980 to 2099:
+  `floor(20.8431 + 0.242194 n - floor(n/4))` in March and `floor(23.2488 + 0.242194 n - floor(n/4))`
+  in September, where `n = year - 1980`.
+- **Monday holidays:** Coming of Age Day (15 January, the second Monday from 2000), Marine Day
+  (20 July from 1996, the third Monday from 2003), Mountain Day (11 August, from 2016), Respect
+  for the Aged Day (15 September, the third Monday from 2003) and Sports Day (10 October, the
+  second Monday from 2000).
+- **One-off days:** the Olympic moves of 2020 and 2021, the 1990 and 2019 enthronements and
+  the days around the 2019 abdication, and the 1993 royal wedding.
+- **Substitute holiday:** a holiday on a Sunday gives the next day off; from 2007, the next day
+  that is not itself a holiday.
+- **Citizens' holiday:** a weekday between two national holidays is also a holiday.
+
+Each calendar is compared, every day from 1990 to 2060, with reference lists that two
+independent sources agree on (section 9 and `tools/calendar_reference.py`).
 
 ## 2. Day counts and schedules
 
@@ -483,6 +533,9 @@ Expected values in the test suite come from sources independent of this code bas
 | `flat-forward` extrapolation to 50 years: `flat-forward` and `linear-zero` curves | QuantLib 1.44 `PiecewiseLogLinearDiscount`, `PiecewiseLinearZero` with extrapolation enabled | `1e-10` |
 | `flat-zero` extrapolation and `flat-forward` on `cubic-zero` | hand calculation | `1e-14` |
 | US government bond calendar | QuantLib, every day 1990-2060 | exact |
+| TARGET and UK calendars | QuantLib 1.44 `TARGET` and `UnitedKingdom(Settlement)`, and python-holidays 0.109 `XECB` (from 1999, when TARGET began) and `UnitedKingdom(ENG)`, every day 1990-2060 | exact |
+| Japan calendar | python-holidays 0.109 `Japan` plus the banks' 2-3 January and 31 December, every day 1990-2060; QuantLib 1.44 `Japan` from 2004 (before 2004 it differs on 27 days: equinox dates and 6 May substitute days before the 2007 amendment, where the official dates are used) | exact |
+| Joint calendars, one-off holidays | hand checks against published schedules (UK 2020-2023 changes, Japan 2019-2021 changes, TARGET closing days) | exact |
 | Day counts | ISDA ACT/ACT examples | exact |
 
 and from identities that must hold exactly: every quote reprices under every interpolation

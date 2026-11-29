@@ -60,9 +60,9 @@ struct CurveSetDefaults {
 /// Reads a curve-set CSV with columns `name,quotes` and optional `discount`, `reference`,
 /// `interp`, `extrapolation`, `fit`, `calendar`, `spot_lag` and `payment_lag`, and loads each
 /// row's quotes file. Relative quotes paths are relative to the set file's directory. A row's
-/// `calendar` (none, weekends or us) replaces the default calendar, holidays included, for that
-/// curve. A row's `fit` (nelson-siegel, svensson, or none to bootstrap) replaces the default;
-/// a fitted row may not give `interp` or `extrapolation`.
+/// `calendar` (a name `Calendar::from_name` accepts) replaces the default calendar, holidays
+/// included, for that curve. A row's `fit` (nelson-siegel, svensson, or none to bootstrap) replaces
+/// the default; a fitted row may not give `interp` or `extrapolation`.
 std::vector<CurveSpec> load_curve_set(const std::string& path, Date as_of,
                                       const CurveSetDefaults& defaults);
 

@@ -446,9 +446,10 @@ tenor  type     pillar        years  quote_pct  zero_cc_pct  discount  error_bp
 The start date is Thursday 19 November. The 1W deposit would mature on Thursday 26 November,
 which is Thanksgiving, so its pillar rolls to the 27th. Swap periods accrue between adjusted
 dates, as swaps do: the 2Y swap's second period ends on Sunday 19 November 2028, so it runs to
-Monday the 20th and accrues for 367 days. Calendars available are `none`,
-`weekends` (default) and `us`; `--holidays FILE` adds dates of your own (one ISO date per
-line) to any of them.
+Monday the 20th and accrues for 367 days. Calendars available are `none`, `weekends`
+(default), `us`, `target`, `uk` and `japan`. Names joined with `+`, such as `us+target`, make a
+joint calendar, open only when every centre is; `--holidays FILE` adds dates of your own (one
+ISO date per line) to any of them.
 
 USD SOFR swaps also pay two business days after each period ends. `--payment-lag 2` models
 that: accrual is unchanged, but each payment is discounted from two business days later, and

@@ -29,6 +29,7 @@ ADRs are the authoritative explanation of *why* the code looks the way it does; 
 | [0018](0018-continuous-versioning-and-automated-releases.md) | Continuous versioning and automated releases | Proposed |
 | [0019](0019-basis-swaps-and-reference-curves.md) | Basis swaps and reference curves | Proposed |
 | [0020](0020-parametric-curve-fitting.md) | Parametric curve fitting (Nelson-Siegel and Svensson) | Proposed |
+| [0021](0021-market-and-joint-calendars.md) | Market calendars and joint calendars | Proposed |
 
 ## When an ADR is required
 

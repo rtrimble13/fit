@@ -99,6 +99,26 @@ expect_out '^2026-11-17 +2027-05-17 +0\.0000 +4\.2000 '  # first forward is the 
 expect_exit 0 curve build --curve "$DATA/usd_sofr.csv" --asof 2026-11-17 --spot-lag 2 --calendar us
 expect_out '^1W +deposit +2026-11-27 '     # T+2 start, rolled over Thanksgiving
 
+# ---- calendars: TARGET, UK, Japan and joint calendars -------------------------------------
+# A deposit from Thursday 30 April 2026 on a T+1 lag: TARGET and the joint calendar skip
+# Labour Day (Friday 1 May), the US calendar does not.
+printf 'type,tenor,rate\ndeposit,1W,4.0\n' >"$OUT.cal"
+expect_exit 0 curve build --curve "$OUT.cal" --asof 2026-04-30 --spot-lag 1 --calendar target
+expect_out '^1W +deposit +2026-05-11 '
+expect_out '^calendar +target$'
+expect_exit 0 curve build --curve "$OUT.cal" --asof 2026-04-30 --spot-lag 1 --calendar us
+expect_out '^1W +deposit +2026-05-08 '
+expect_exit 0 curve build --curve "$OUT.cal" --asof 2026-04-30 --spot-lag 1 --calendar US+Target
+expect_out '^calendar +us\+target$'
+expect_out '^1W +deposit +2026-05-11 '
+expect_exit 0 curve build --curve "$OUT.cal" --asof 2026-12-24 --spot-lag 1 --calendar uk
+expect_out '^1W +deposit +2027-01-05 '         # 25, 28 Dec (Boxing Day moved) and 1 Jan
+expect_exit 0 curve build --curve "$OUT.cal" --asof 2026-09-18 --spot-lag 1 --calendar japan
+expect_out '^1W +deposit +2026-10-01 '         # spot 24 Sep after 21-23 Sep: Respect for the Aged, citizens', equinox
+expect_exit 1 curve build --curve "$OUT.cal" --asof 2026-04-30 --calendar us+mars
+expect_err "unknown calendar 'mars' \(expected none, weekends, us, target, uk or japan, or several joined by '\+'\)"
+rm -f "$OUT.cal"
+
 # ---- multi-curve: a projection curve on an OIS discount curve -----------------------------
 SOFR=(--asof 2026-11-17 --spot-lag 2 --calendar us)
 DUAL=(--discount-curve "$DATA/usd_sofr.csv" --projection-curve "$DATA/usd_term_sofr_3m.csv" "${SOFR[@]}")
