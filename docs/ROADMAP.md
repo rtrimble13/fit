@@ -160,6 +160,15 @@ The following are outside the intended scope of `fit` and are not planned:
 - Yield conventions selectable explicitly; defaults unchanged for existing users unless an ADR
   says otherwise.
 
+**Note: the CPI fixings for inflation-linked bonds, from fafnir.** fafnir stores U.S.
+economic series with every published vintage, readable as of a date through `duk macro`
+([Operation Fafnir: Economic Indicators](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-fafnir-indicators-master-roadmap.md),
+approved 2026-12-06). The index ratio needs the non-seasonally-adjusted CPI-U (`CPIAUCNS`)
+as first published, with its release dates. That series is not in fafnir's inventory today.
+When this item is taken up, it is added through fafnir's add-series workflow, and fit keeps
+reading plain files: the fixings can be written as CSV from `duk macro`. Nothing in fit
+changes until then.
+
 ## M4 — Portfolio and risk depth
 
 **Goal:** risk a desk can hedge from and performance it can explain.
