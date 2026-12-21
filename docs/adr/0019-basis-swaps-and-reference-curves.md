@@ -1,6 +1,6 @@
 # 0019. Basis swaps and reference curves
 
-- **Status:** Proposed
+- **Status:** Accepted (the owner, 2026-12-21; built in 0.4.0)
 - **Date:** 2026-11-25
 
 ## Context

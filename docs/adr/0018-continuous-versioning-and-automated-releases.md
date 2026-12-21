@@ -1,6 +1,6 @@
 # 0018. Continuous versioning and automated releases
 
-- **Status:** Proposed
+- **Status:** Accepted (the owner, 2026-12-21; built in 0.2.0)
 - **Date:** 2026-11-25
 
 ## Context

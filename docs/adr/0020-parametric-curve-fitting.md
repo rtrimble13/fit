@@ -1,6 +1,6 @@
 # 0020. Parametric curve fitting (Nelson-Siegel and Svensson)
 
-- **Status:** Proposed
+- **Status:** Accepted (the owner, 2026-12-21; built in 0.6.0)
 - **Date:** 2026-11-27
 
 ## Context

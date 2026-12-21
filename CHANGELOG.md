@@ -16,6 +16,12 @@ until the next release. See [docs/versioning-and-releases.md](docs/versioning-an
 
 ## [Unreleased]
 
+### Documentation
+
+- ADRs 0014 to 0021 accepted by the owner (2026-12-21). Each was still marked proposed,
+  though each was built and released as it decides: 0014 to 0018 in 0.2.0, 0019 in 0.4.0,
+  0020 in 0.6.0 and 0021 in 0.7.0. Only their status lines and the ADR index change.
+
 ## [0.7.0] - 2026-11-29
 
 TARGET, UK and Japan calendars, and joint calendars. Existing outputs are unchanged.
