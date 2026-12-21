@@ -1,6 +1,6 @@
 # 0021. Market calendars and joint calendars
 
-- **Status:** Proposed
+- **Status:** Accepted (the owner, 2026-12-21; built in 0.7.0)
 - **Date:** 2026-11-29
 
 ## Context

@@ -22,14 +22,14 @@ ADRs are the authoritative explanation of *why* the code looks the way it does; 
 | [0011](0011-error-handling-and-exit-codes.md) | Error handling and exit codes | Accepted |
 | [0012](0012-testing-and-numerical-validation.md) | Testing and numerical validation | Accepted |
 | [0013](0013-horizon-analysis-methodology.md) | Horizon analysis methodology | Accepted |
-| [0014](0014-monotone-convex-interpolation.md) | Monotone convex interpolation | Proposed |
-| [0015](0015-selectable-extrapolation.md) | Selectable extrapolation beyond the last pillar | Proposed |
-| [0016](0016-multi-curve-construction.md) | Multi-curve construction: projection curves on a discount curve | Proposed |
-| [0017](0017-curve-sets.md) | Curve sets addressable by name | Proposed |
-| [0018](0018-continuous-versioning-and-automated-releases.md) | Continuous versioning and automated releases | Proposed |
-| [0019](0019-basis-swaps-and-reference-curves.md) | Basis swaps and reference curves | Proposed |
-| [0020](0020-parametric-curve-fitting.md) | Parametric curve fitting (Nelson-Siegel and Svensson) | Proposed |
-| [0021](0021-market-and-joint-calendars.md) | Market calendars and joint calendars | Proposed |
+| [0014](0014-monotone-convex-interpolation.md) | Monotone convex interpolation | Accepted |
+| [0015](0015-selectable-extrapolation.md) | Selectable extrapolation beyond the last pillar | Accepted |
+| [0016](0016-multi-curve-construction.md) | Multi-curve construction: projection curves on a discount curve | Accepted |
+| [0017](0017-curve-sets.md) | Curve sets addressable by name | Accepted |
+| [0018](0018-continuous-versioning-and-automated-releases.md) | Continuous versioning and automated releases | Accepted |
+| [0019](0019-basis-swaps-and-reference-curves.md) | Basis swaps and reference curves | Accepted |
+| [0020](0020-parametric-curve-fitting.md) | Parametric curve fitting (Nelson-Siegel and Svensson) | Accepted |
+| [0021](0021-market-and-joint-calendars.md) | Market calendars and joint calendars | Accepted |
 
 ## When an ADR is required
 

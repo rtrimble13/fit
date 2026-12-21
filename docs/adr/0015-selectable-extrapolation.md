@@ -1,6 +1,6 @@
 # 0015. Selectable extrapolation beyond the last pillar
 
-- **Status:** Proposed
+- **Status:** Accepted (the owner, 2026-12-21; built in 0.2.0)
 - **Date:** 2026-11-17
 
 ## Context
