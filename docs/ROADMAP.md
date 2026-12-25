@@ -177,7 +177,7 @@ changes until then.
 |------|-------------|
 | Par-point key-rate risk | Bump market quotes and re-bootstrap, giving sensitivities to the curve's own instruments and implied hedge notionals; offered alongside zero-rate bumps (extends ADR 0009) |
 | Spread risk | CS01 / spread duration, by issuer, sector or rating bucket |
-| Scenario library | Named scenario sets in files: parallel, steepener/flattener, twist, butterfly, key-rate vectors, user-defined curves; applicable to instant and horizon analysis |
+| Scenario library | Named scenario sets in files: parallel, steepener/flattener, twist, butterfly, key-rate vectors, user-defined curves; applicable to instant and horizon analysis. Shocks can be sized from history: level, slope and curvature factors (the third is often called twist) estimated by principal components from the same supplied history of curve moves as Historical VaR |
 | Historical VaR | Historical-simulation VaR and expected shortfall from a supplied history of curve moves; sensitivity-based and full-revaluation modes |
 | P&L attribution | Day-over-day explain between two valuation dates: carry, roll-down, curve (by key rate), spread, trading, residual |
 | Financing and net carry | Repo rate inputs; net carry and forward price; breakeven yield and spread changes |
