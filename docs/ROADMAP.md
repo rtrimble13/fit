@@ -150,7 +150,8 @@ The following are outside the intended scope of `fit` and are not planned:
 | Floating-rate notes | Compounded-in-arrears overnight and term-rate FRNs, discount margin, spread duration; depends on the projection curves of M2, delivered in 0.2.0 |
 | Amortising and sinking-fund bonds | Principal schedules, weighted-average life, factor handling |
 | Callable and puttable bonds | Yield to call/put/worst; option-adjusted spread and effective duration on a short-rate lattice; requires a volatility input and an ADR for the model choice |
-| Inflation-linked bonds | Index ratio with lag and interpolation, real yield, inflation-adjusted accrued and settlement amount |
+| Inflation-linked bonds | Index ratio with lag and interpolation, real yield, inflation-adjusted accrued and settlement amount. Taken up first, as Operation Longevity Planning's LP-6 (below) |
+| TIPS ladder builder | A real curve from TIPS, and a ladder of TIPS held to maturity built to a schedule of real cash flows by year: issues, face amounts, cash flows and cost, written as a file. Operation Longevity Planning's LP-6 (below) |
 | Additional spread measures | G-spread, I-spread, par asset-swap spread |
 | Instrument definition files | Bond terms loaded from a reference-data CSV keyed by identifier, shared by bond, portfolio and pre-trade commands |
 
@@ -168,6 +169,27 @@ as first published, with its release dates. That series is not in fafnir's inven
 When this item is taken up, it is added through fafnir's add-series workflow, and fit keeps
 reading plain files: the fixings can be written as CSV from `duk macro`. Nothing in fit
 changes until then.
+
+**Operation Longevity Planning (LP-6, [#12](https://github.com/rtrimble13/fit/issues/12)).** The owner approved this operation on 2026-12-19
+([master roadmap](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-longevity-master-roadmap.md)).
+It plans spending in retirement by the annually recalculated virtual annuity (Sharkansky
+2025, *Financial Analysts Journal* 81:4): a TIPS ladder held to maturity covers essential
+spending, and the rest is spent down over the years left. Its decision 7 splits TIPS
+mathematics by purpose. portable keeps the book of record in `Decimal`, which fit's doubles
+cannot (fit ADR 0006). fit does the analytics:
+
+- the index ratio, real yield and price, and inflation-adjusted accrued and settlement amount
+  of a TIPS, which is the inflation-linked item above;
+- a real curve from TIPS prices;
+- a ladder built to a schedule of real cash flows by year, for up to 30 years, written as a
+  file that portable's `spend` reads by path. It gives the issues, face amounts, real cash
+  flows by year and the cost at today's real yields.
+
+The method takes its own ADR. fit's cash flows are the independent check on portable's
+(requirement LP-R9). Data comes from fafnir's LP-5 ([fafnir#505](https://github.com/rtrimble13/fafnir/issues/505): TIPS reference data, prices, real
+yields and `CPIAUCNS`). Until then it comes as CSV from `duk`, and fit keeps reading plain
+files. LP-6 is the first M3 item taken up. Nothing in it changes the other M3 items or their
+order.
 
 ## M4 — Portfolio and risk depth
 
