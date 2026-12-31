@@ -16,6 +16,27 @@ until the next release. See [docs/versioning-and-releases.md](docs/versioning-an
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-31
+
+Treasury inflation-protected securities (TIPS): index ratios, real prices and yields, and cash
+flows. Existing outputs are unchanged.
+
+### Added
+
+- `fit tips index`: Treasury's daily reference CPI, and a TIPS's index ratio, over a range of
+  dates, exact to the five decimals Treasury publishes.
+- `fit tips price`: real price from real yield and back, the index ratio, and the
+  inflation-adjusted price, accrued interest and settlement amount. `--yield-convention treasury`
+  uses the regulation's formula, which auction results use, and reproduces auction prices.
+- `fit tips cashflows`: remaining payments, real, and in dollars once the CPI is known, with the
+  par floor at maturity.
+- `--cpi FILE`, the monthly CPI-U (`CPIAUCNS`), as `duk macro` and FRED write it. October 2025,
+  which BLS did not publish, uses the index number Treasury announced.
+- `examples/data/cpi_u.csv`: the CPI-U from 1995 to November 2026.
+- Library: `CpiHistory`, `index_ratio`, `Tips`, `value_tips`, `tips_cashflows`.
+- [ADR 0022](docs/adr/0022-tips-real-curve-and-ladder.md) (proposed), which also sets out the real
+  curve and the ladder builder to come, and section 5.4 of METHODOLOGY.md.
+
 ### Documentation
 
 - ADRs 0014 to 0021 accepted by the owner (2026-12-21). Each was still marked proposed,

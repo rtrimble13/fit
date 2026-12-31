@@ -422,6 +422,49 @@ Bumps are applied to **zero rates**, not to the market quotes; the curve is not 
 Key-rate DV01s therefore sum to `curve_dv01`. Because the bumped rate is continuously
 compounded, `curve_dv01` exceeds the yield DV01 by approximately the factor `1 + y/f`.
 
+### 5.4 Inflation-protected securities (TIPS)
+
+Everything here follows 31 CFR 356, Appendix B ([ADR 0022](adr/0022-tips-real-curve-and-ladder.md)).
+The CPI is CPI-U, US city average, all items, not seasonally adjusted.
+
+**Reference CPI.** On the first of a month it is the CPI of the third month before. On day `t` of
+a month of `D` days it is interpolated between that and the next month's:
+
+```
+RefCPI(date) = CPI(m-3) + (t - 1)/D x (CPI(m-2) - CPI(m-3))
+IR(date)     = RefCPI(date) / RefCPI(original dated date)
+```
+
+Both are truncated to six decimals, then rounded to five. fit does this in integers, so the
+rounding is exact.
+
+BLS published no CPI for October 2025. fit uses 325.604, the index number Treasury announced for
+it, whatever the CPI file holds, because the regulation keeps an announced number in force. A date
+that needs any other missing month is refused.
+
+**Prices.** Real amounts are per 100 of original principal before indexation: they are those of a
+semi-annual ACT/ACT (ICMA) bond with the TIPS's coupon.
+
+| Output | Definition |
+|--------|------------|
+| `real_clean_price`, `real_accrued` | `P` and `A` of the real bond |
+| `real_yield_pct`, street | section 5.1 on the real cash flows |
+| `real_yield_pct`, treasury | `P + A = (C/2 + (C/2) a_n + 100 v^n) / (1 + (r/s)(y/2))`, `v = 1/(1 + y/2)`, `a_n = v + ... + v^n`, with `r` of the period's `s` days left and `n` full periods after the next coupon |
+| `real_modified_duration`, `real_convexity` | section 5.1 at the street real yield |
+| `adjusted_clean_price`, `adjusted_accrued` | `P x IR`, `A x IR` |
+| `settlement_price` | `(P + A) x IR` |
+| `adjusted_dv01` | the real DV01 `x IR` |
+
+The two conventions differ only in the part-period to the next coupon, compounded in one and
+simple in the other. The difference is largest midway between coupons and falls with maturity.
+
+**Cash flows.** A coupon pays `100 C/2 x IR` and maturity pays `100 x max(IR, 1)`, with `IR` on the
+nominal coupon date even when payment moves to the next business day. The last coupon is on the
+indexed principal, not the par floor. Dollar amounts are shown once the CPI for the date is known.
+The default calendar is `us`, the government bond market's. Treasury pays on days the Federal
+Reserve is open, which include Good Friday, so a coupon on a Good Friday is shown one business day
+late.
+
 ## 6. Horizon analysis
 
 Inputs: settlement `s`, horizon date `h` (`s < h <` maturity), today's curve, the bond's
@@ -532,6 +575,11 @@ Expected values in the test suite come from sources independent of this code bas
 | Bootstrapped `monotone-convex` discount factors at and between pillars | QuantLib 1.44 `PiecewiseConvexMonotoneForward` with `ConvexMonotone(0, 1, false)` | `1e-10` |
 | `flat-forward` extrapolation to 50 years: `flat-forward` and `linear-zero` curves | QuantLib 1.44 `PiecewiseLogLinearDiscount`, `PiecewiseLinearZero` with extrapolation enabled | `1e-10` |
 | `flat-zero` extrapolation and `flat-forward` on `cubic-zero` | hand calculation | `1e-14` |
+| TIPS reference CPI and index ratio | the examples of 31 CFR 356, Appendix B; index ratios of three Treasury auctions of 2025 and 2026, as reported by tipswatch.com and eyebonds.info | exact |
+| TIPS reference CPI, every day from 1997-01-15 to 2027-01-31 | QuantLib 1.44 `CPI.laggedFixing`, unrounded | `6e-6`, the rounding |
+| October 2025 index number | the regulation's formula for an unreported CPI | `5e-4`, the rounding |
+| TIPS price at a real yield, `treasury` convention | the examples of Appendix B, III; four auctions' high yields and prices, from the same reports | `1.5e-6`, the rounding |
+| TIPS real price, yield and duration, `street` convention | QuantLib 1.44 `BondFunctions` on the real cash flows | `1e-8` |
 | US government bond calendar | QuantLib, every day 1990-2060 | exact |
 | TARGET and UK calendars | QuantLib 1.44 `TARGET` and `UnitedKingdom(Settlement)`, and python-holidays 0.109 `XECB` (from 1999, when TARGET began) and `UnitedKingdom(ENG)`, every day 1990-2060 | exact |
 | Japan calendar | python-holidays 0.109 `Japan` plus the banks' 2-3 January and 31 December, every day 1990-2060; QuantLib 1.44 `Japan` from 2004 (before 2004 it differs on 27 days: equinox dates and 6 May substitute days before the 2007 amendment, where the official dates are used) | exact |

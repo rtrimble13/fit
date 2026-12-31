@@ -27,6 +27,9 @@ and IborIborBasisSwapRateHelper. Payment lags are compared with those helpers' p
 lagged irs quotes are repriced with QuantLib's FixedRateLeg and IborLeg on fit's curves.
 Nelson-Siegel and Svensson fits are compared with QuantLib's FittedBondDiscountCurve, with an
 independent SciPy fit and with a reconstructed data set.
+
+TIPS reference CPIs are compared with QuantLib's CPI.laggedFixing on every day from 1997, and
+real prices and durations with BondFunctions on the real cash flows (ADR 0022).
 """
 import json
 import subprocess
@@ -399,5 +402,32 @@ for i,(got,want) in enumerate(zip(b+taus,truth[0]+truth[1])):
     cmp("reconstructed svensson parameter %d"%i,got,want,1e-10)
 cmp("reconstructed svensson rmse_bp",summary["rmse_bp"],0.0,1e-9)
 os.remove(zf)
+# TIPS (ADR 0022): the reference CPI of every day from 1997 to January 2027 against QuantLib's
+# lagged, interpolated USCPI fixing. QuantLib does not round, so fit's five decimals (truncated
+# at the sixth, then rounded) lie within 6e-6 of it.
+import csv
+cpi_file=DATA+"cpi_u.csv"
+us=ql.USCPI()
+ql.Settings.instance().evaluationDate=D("2026-12-31")
+for row in csv.DictReader(l for l in open(cpi_file) if not l.startswith("#")):
+    # October 2025 was not published; 325.604 is the number Treasury announced for it.
+    us.addFixing(D(row["date"]),float(row["CPIAUCNS"] or 325.604))
+worst=0.0
+days=fit("tips","index","--cpi",cpi_file,"--start","1997-01-15","--end","2027-01-31")["index"]
+for row in days:
+    x=ql.CPI.laggedFixing(us,D(row["date"]),ql.Period(3,ql.Months),ql.CPI.Linear)
+    worst=max(worst,abs(row["ref_cpi"]-x))
+cmp(f"largest ref CPI difference over {len(days)} days",worst,0.0,6e-6)
+# Real prices and yields, street convention, on the real cash flows.
+for dated,mat,cpn,settle,y in [("2026-01-15","2036-01-15",1.875,"2026-12-31",2.43),
+                               ("2025-02-15","2055-02-15",2.375,"2025-08-29",2.65),
+                               ("2010-02-15","2040-02-15",2.125,"2024-02-29",1.9),
+                               ("2022-04-15","2027-04-15",0.125,"2022-04-29",-0.34)]:
+    b,dcc=ql_bond(dated,mat,cpn,ql.Semiannual,"icma")
+    s=D(settle); ql.Settings.instance().evaluationDate=s
+    r=fit("tips","price","--cpi",cpi_file,"--dated",dated,"--maturity",mat,"--coupon",str(cpn),"--settle",settle,"--yield",str(y))["tips"]
+    cmp("real clean "+mat,r["real_clean_price"],ql.BondFunctions.cleanPrice(b,y/100,dcc,ql.Compounded,ql.Semiannual,s),1e-8)
+    ir=ql.InterestRate(y/100,dcc,ql.Compounded,ql.Semiannual)
+    cmp("real moddur "+mat,r["real_modified_duration"],ql.BondFunctions.duration(b,ir,ql.Duration.Modified,s),1e-8)
 print(f"{failures} failure(s)")
 sys.exit(1 if failures else 0)

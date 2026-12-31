@@ -30,6 +30,9 @@ std::vector<Command> all_commands() {
     for (auto& c : fit::cli::bond_commands()) {
         commands.push_back(std::move(c));
     }
+    for (auto& c : fit::cli::tips_commands()) {
+        commands.push_back(std::move(c));
+    }
     for (auto& c : fit::cli::portfolio_commands()) {
         commands.push_back(std::move(c));
     }

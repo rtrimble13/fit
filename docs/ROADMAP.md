@@ -29,7 +29,7 @@ Methodology decisions referenced here are recorded in the [ADRs](adr/README.md).
 |-----------|-------|--------|
 | M1 | MVP: curves, fixed-rate bonds, horizon analysis, portfolio and pre-trade | Delivered (0.1.0) |
 | M2 | Curve depth | In progress (0.2.0 to 0.7.0 deliver parts of it) |
-| M3 | Instrument coverage | Planned |
+| M3 | Instrument coverage | In progress (0.8.0 delivers TIPS valuation) |
 | M4 | Portfolio and risk depth | Planned |
 | M5 | Integration and performance | Planned |
 | 1.0 | Stability commitment | Planned: released as version 1.0.0 |
@@ -86,7 +86,7 @@ roadmap item where noted.
 | Interpolation | The default, `flat-forward`, has forwards that are discontinuous at nodes, and `cubic-zero` can oscillate; `monotone-convex` avoids both but is not yet the default | M2 |
 | Extrapolation | Beyond the last pillar the zero rate or the last forward is held flat, selectable with `--extrapolation`; no ultimate-forward-rate method | Not scheduled |
 | Calendars | Weekends-only and rule-based US government bond, TARGET, UK and Japan calendars, alone or joined, plus user holiday files; one-off closures are in tables that need a release to extend, and no other centres | M2 |
-| Instruments | Fixed-rate bullets and zeros only | M3 |
+| Instruments | Fixed-rate bullets, zeros and TIPS only; TIPS are not taken by the portfolio, pre-trade and horizon commands | M3 |
 | Yield conventions | Street convention only; no US Treasury final-period simple yield, no money-market or discount yields for bills | M3 |
 | Settlement | No ex-dividend periods; no odd long first/last coupon handling beyond a short front stub | M3 |
 | Spreads | Z-spread only; no G-spread, I-spread, asset-swap spread or OAS | M3 |
@@ -150,7 +150,7 @@ The following are outside the intended scope of `fit` and are not planned:
 | Floating-rate notes | Compounded-in-arrears overnight and term-rate FRNs, discount margin, spread duration; depends on the projection curves of M2, delivered in 0.2.0 |
 | Amortising and sinking-fund bonds | Principal schedules, weighted-average life, factor handling |
 | Callable and puttable bonds | Yield to call/put/worst; option-adjusted spread and effective duration on a short-rate lattice; requires a volatility input and an ADR for the model choice |
-| Inflation-linked bonds | Index ratio with lag and interpolation, real yield, inflation-adjusted accrued and settlement amount. Taken up first, as Operation Longevity Planning's LP-6 (below) |
+| Inflation-linked bonds | Index ratio with lag and interpolation, real yield, inflation-adjusted accrued and settlement amount. Taken up first, as Operation Longevity Planning's LP-6 (below). *Delivered: `fit tips index`, `price` and `cashflows` ([ADR 0022](adr/0022-tips-real-curve-and-ladder.md), 0.8.0). Open: TIPS in portfolios and horizon analysis.* |
 | TIPS ladder builder | A real curve from TIPS, and a ladder of TIPS held to maturity built to a schedule of real cash flows by year: issues, face amounts, cash flows and cost, written as a file. Operation Longevity Planning's LP-6 (below) |
 | Additional spread measures | G-spread, I-spread, par asset-swap spread |
 | Instrument definition files | Bond terms loaded from a reference-data CSV keyed by identifier, shared by bond, portfolio and pre-trade commands |
@@ -185,7 +185,7 @@ cannot (fit ADR 0006). fit does the analytics:
   file that portable's `spend` reads by path. It gives the issues, face amounts, real cash
   flows by year and the cost at today's real yields.
 
-The method takes its own ADR. fit's cash flows are the independent check on portable's
+The method is [ADR 0022](adr/0022-tips-real-curve-and-ladder.md). fit's cash flows are the independent check on portable's
 (requirement LP-R9). Data comes from fafnir's LP-5 ([fafnir#505](https://github.com/rtrimble13/fafnir/issues/505): TIPS reference data, prices, real
 yields and `CPIAUCNS`). Until then it comes as CSV from `duk`, and fit keeps reading plain
 files. LP-6 is the first M3 item taken up. Nothing in it changes the other M3 items or their

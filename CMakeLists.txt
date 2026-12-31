@@ -48,6 +48,8 @@ add_library(fit_core STATIC
   src/bond/bond.cpp
   src/bond/analytics.cpp
   src/bond/horizon.cpp
+  src/bond/cpi.cpp
+  src/bond/tips.cpp
   src/portfolio/portfolio.cpp
   src/io/csv.cpp
   src/io/table.cpp
@@ -62,6 +64,7 @@ add_executable(fit
   src/cli/common.cpp
   src/cli/cmd_curve.cpp
   src/cli/cmd_bond.cpp
+  src/cli/cmd_tips.cpp
   src/cli/cmd_portfolio.cpp
 )
 target_link_libraries(fit PRIVATE fit_core fit_options)

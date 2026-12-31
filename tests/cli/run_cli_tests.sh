@@ -307,6 +307,40 @@ expect_out '^2Y:-25/10Y:25 '
 expect_exit 0 bond forecast "${BOND[@]}" "${CURVE[@]}" --horizon 2027-06-30 --scenario forward
 expect_exit 1 bond forecast "${BOND[@]}" "${CURVE[@]}" --horizon 20Y
 
+# ---- tips ---------------------------------------------------------------------------------
+CPI=(--cpi "$DATA/cpi_u.csv")
+TIPS=(--maturity 2036-01-15 --coupon 1.875 --dated 2026-01-15 "${CPI[@]}")
+# 31 CFR 356, Appendix B, I.B.3: Ref CPI and index ratio of April 16, 1996.
+expect_exit 0 tips index "${CPI[@]}" --dated 1996-04-15 --start 1996-04-15 --end 1996-04-16
+expect_out '^1996-04-15 +154\.63333 +1\.00000$'
+expect_out '^1996-04-16 +154\.65000 +1\.00011$'
+expect_exit 0 tips index "${CPI[@]}" --start 2024-02-29 --format csv
+expect_out '^2024-02-29,306\.75652$'
+expect_exit 1 tips index "${CPI[@]}" --start 2027-02-02
+expect_err 'reference CPI for 2027-02-02: no CPI for 2026-12'; expect_no_out
+expect_exit 1 tips index "${CPI[@]}" --start 2026-02-02 --end 2026-02-01
+# The auction of 22 January 2026: high yield 1.940%, price 99.413260, adjusted 99.193557.
+expect_exit 0 tips price "${TIPS[@]}" --settle 2026-01-30 --yield 1.940 \
+    --yield-convention treasury --face 100000
+expect_out '^index_ratio +0\.99779$'
+expect_out '^real_clean_price +99\.413260$'
+expect_out '^adjusted_clean_price +99\.193557$'
+expect_out '^settlement_amount +99,271\.08$'
+expect_exit 0 tips price "${TIPS[@]}" --asof 2026-12-30 --price 95.5 --format json
+expect_out '"settle": "2026-12-31"'; expect_out '"real_yield_pct": 2\.43243586776'
+expect_exit 2 tips price "${TIPS[@]}" --settle 2026-01-30
+expect_err 'give one of --price and --yield'
+expect_exit 2 tips price "${TIPS[@]}" --settle 2026-01-30 --yield 2 --price 99
+expect_exit 1 tips price "${TIPS[@]}" --settle 2026-01-30 --yield 2 --yield-convention bond
+expect_exit 1 tips price "${TIPS[@]}" --settle 2026-01-30 --yield 2 --ref-cpi 324.9347123
+expect_err 'base reference CPI has too many decimals'
+expect_exit 0 tips cashflows "${TIPS[@]}" --settle 2026-01-30 --face 100000
+expect_out '^2026-07-15 +2026-07-15 +937\.50 +0\.00 +1\.02781 +963\.57 '
+expect_out '^2036-01-15 +2036-01-15 +937\.50 +100,000\.00 +n/a '
+expect_exit 1 tips price --maturity 2036-01-15 --coupon 1.875 --dated 2026-01-15 \
+    --cpi "$DATA/usd_treasury.csv" --settle 2026-01-30 --yield 2
+expect_err "unknown column 'type'"; expect_no_out
+
 # ---- portfolio and pretrade ---------------------------------------------------------------
 PORT=(--portfolio "$DATA/portfolio.csv")
 expect_exit 0 portfolio value "${PORT[@]}" "${CURVE[@]}"

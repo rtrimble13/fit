@@ -24,7 +24,7 @@ shift  clean_end  yield_end_pct  coupon_income    roll  curve_shift  reinvestmen
 
 **Status:** pre-1.0; the current version is in [`VERSION`](VERSION), and every version is on the
 [releases page](https://github.com/rtrimble13/fit/releases). The scope is deliberately narrow
-(single-currency curves, fixed-rate bullet and zero-coupon bonds) and done carefully. See
+(single-currency curves, fixed-rate bullet and zero-coupon bonds, TIPS) and done carefully. See
 [Limitations](#limitations) and the [roadmap](docs/ROADMAP.md).
 
 ## Contents
@@ -49,6 +49,7 @@ shift  clean_end  yield_end_pct  coupon_income    roll  curve_shift  reinvestmen
 |------|--------------|
 | **Yield curves** | Bootstrap a zero curve from deposits, FRAs, 3M IMM futures (SOFR futures, with convexity adjustments), OIS and term-rate swaps, basis swaps, par bond yields and zero rates. Multi-curve: bootstrap a term-rate projection curve on an OIS discount curve, or from basis swaps against another curve's index (e.g. 6M Term SOFR from 3M). Five interpolation schemes (`flat-forward`, `linear-zero`, `cubic-zero`, `monotone-cubic`, and Hagan-West `monotone-convex` for continuous, positive forwards). Flat-forward or flat-zero extrapolation beyond the last pillar. Exact repricing of every input, reported per instrument. Or a Nelson-Siegel or Svensson least-squares fit to the same quotes, with per-quote residuals and RMSE, used by every command like a bootstrapped curve. Zero, par, forward and instantaneous forward rates at any tenor or date; forward strips; forward-implied future curves. |
 | **Bond valuation** | Price from yield, yield from price, price off a curve with a z-spread, implied z-spread from a price. Accrued interest, clean and dirty prices, cashflow schedules with discount factors. Six day-count conventions, short first coupons, month-end rolls, business-day adjusted payments. |
+| **TIPS** | Treasury's daily reference CPI and index ratio, exact to the published digit. Real price from real yield and back, in the street or Treasury convention; inflation-adjusted price, accrued interest and settlement amount. Cash flows, real and in dollars, with the par floor at maturity. |
 | **Risk** | Macaulay and modified duration, convexity, DV01. Effective duration and convexity and key-rate DV01s by bump-and-reprice on a user-defined tenor ladder. |
 | **Forecasting** | Horizon analysis: projected price and total return to any horizon under an unchanged curve or realised forwards, with parallel shocks and curve twists. Return attribution into coupon income, roll-down, curve move and reinvestment. |
 | **Portfolio valuation** | Mark-to-market and mark-to-model in one book, long and short. Aggregated market value, DV01, duration, convexity and yield; key-rate ladder by position; scenario P&L by full repricing; cashflow ladders. |
@@ -70,7 +71,7 @@ $ cmake --preset release
 $ cmake --build --preset release
 $ ctest --preset release
 $ build/release/fit --version
-fit 0.7.0
+fit 0.8.0
 ```
 
 Install to a prefix (optional):
@@ -222,6 +223,9 @@ an example.
 | `fit bond cashflows` | Remaining cashflows, with discount factors and PVs when a curve is given |
 | `fit bond risk` | Effective duration and convexity; key-rate DV01 ladder |
 | `fit bond forecast` | Horizon analysis: scenario returns and P&L attribution |
+| `fit tips index` | Daily reference CPI, and a TIPS's index ratio, over a range of dates |
+| `fit tips price` | Real price and yield, index ratio and settlement amount of a TIPS |
+| `fit tips cashflows` | A TIPS's remaining payments, real and in dollars |
 | `fit portfolio value` | Position and portfolio valuation |
 | `fit portfolio risk` | Key-rate DV01 ladder by position |
 | `fit portfolio scenario` | P&L under parallel shifts and twists |
@@ -234,6 +238,7 @@ Option groups shared across commands:
 |-------|---------|
 | Curve | `--curve FILE`, or `--discount-curve FILE --projection-curve FILE`, or `--curve-set FILE`; `--curve-name NAME` (not on `curve build`); `--asof DATE` `--interp flat-forward\|linear-zero\|cubic-zero\|monotone-cubic\|monotone-convex` `--extrapolation flat-forward\|flat-zero` or `--fit nelson-siegel\|svensson` `--calendar none\|weekends\|us\|target\|uk\|japan` (or several joined with `+`) `--holidays FILE` `--spot-lag DAYS` `--payment-lag DAYS` |
 | Bond | `--maturity DATE` `--coupon PCT` `--frequency 1\|2\|4\|12` `--daycount DC` `--issue DATE` `--settle DATE` `--settle-days N` `--no-eom` |
+| TIPS | `--maturity DATE` `--coupon PCT` `--dated DATE` `--ref-cpi CPI` `--cpi FILE` `--settle DATE` or `--asof DATE` `--settle-days N` `--calendar` (default `us`) `--yield-convention street\|treasury` |
 | Mark | one of `--price PX` (clean), `--yield PCT`, `--zspread BP`; none means "on the curve, no spread" |
 | Risk | `--key-tenors LIST` `--bump-bp BP` |
 | Scenarios | `--shifts LIST` e.g. `-50,0,50` or twists `2Y:-25/10Y:25` |
@@ -313,6 +318,17 @@ CORP-A-2032,6000000,2032-03-15,5.100,2,30/360,,85
 | `price` | no | clean market price; marks the position to market |
 | `zspread` | no | z-spread in bp for marking to model (default 0); not with `price` |
 
+**CPI** (`--cpi`): the monthly CPI-U, not seasonally adjusted, that indexes TIPS. The first of
+each month is in `date` (or `observation_date`), and the CPI in `CPIAUCNS` (or `cpi`). An empty
+value is a month BLS did not publish. `duk macro obs CPIAUCNS --wide --csv` and FRED write this
+file. The seasonally adjusted series, `CPIAUCSL`, is rejected.
+
+```csv
+date,CPIAUCNS
+2026-10-01,337.511
+2026-11-01,336.040
+```
+
 **Holidays** (`--holidays`): one `YYYY-MM-DD` per line.
 
 ## Units and conventions
@@ -367,6 +383,7 @@ Results go to standard output; errors and warnings go to standard error, prefixe
 
 Numerical output is tested against sources independent of this code:
 
+- the worked examples of Treasury's TIPS regulation, and prices and index ratios of its auctions;
 - published Microsoft Excel reference values for price, yield and duration;
 - QuantLib, for accrued interest, price, duration and convexity across day counts,
   frequencies and stub periods, for bootstrapped discount factors, and for z-spread pricing,
@@ -388,7 +405,8 @@ fit is pre-1.0. The main things it does not do, each scheduled in the
 [roadmap](docs/ROADMAP.md):
 
 - **Instruments:** fixed-rate bullet and zero-coupon bonds only. No floaters, callables,
-  amortisers, inflation-linked bonds or bills on a discount basis.
+  amortisers or bills on a discount basis. TIPS have their own commands (`fit tips`), and are
+  not taken by the portfolio, pre-trade and horizon commands.
 - **Curves:** a projection curve is built after its discount and reference curves, not
   jointly with them; no futures convexity model. Nelson-Siegel and Svensson fits are to quoted
   rates with equal weights, not to clean bond prices.
