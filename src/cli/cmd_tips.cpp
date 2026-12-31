@@ -1,5 +1,6 @@
 #include "commands.hpp"
 #include "fit/bond/cpi.hpp"
+#include "fit/bond/real_curve.hpp"
 #include "fit/bond/tips.hpp"
 #include "fit/core/error.hpp"
 #include "fit/io/csv.hpp"
@@ -32,15 +33,24 @@ const std::vector<OptionSpec> kCalendar = {
     {"calendar", "NAME", "business-day calendar, as for 'fit bond price'", "us", false},
     {"holidays", "FILE", "extra holidays, one ISO date per line", "", false}};
 
+const std::vector<OptionSpec> kSettlement = {
+    {"asof", "DATE", "trade date, to derive the settlement date", "", false},
+    {"settle", "DATE", "settlement date (default: as-of plus --settle-days)", "", false},
+    {"settle-days", "N", "settlement lag in business days", "1", false}};
+
 const std::vector<OptionSpec> kTerms =
     std::vector<OptionSpec>{{"maturity", "DATE", "maturity date", "", true},
                             {"coupon", "PCT", "annual real coupon rate in percent", "", true}} +
-    base_options(true) + kCpi +
+    base_options(true) + kCpi + kSettlement + kCalendar;
+
+// The issues on offer and when they settle, for the commands that take many.
+const std::vector<OptionSpec> kIssues =
     std::vector<OptionSpec>{
-        {"asof", "DATE", "trade date, to derive the settlement date", "", false},
-        {"settle", "DATE", "settlement date (default: as-of plus --settle-days)", "", false},
-        {"settle-days", "N", "settlement lag in business days", "1", false}} +
-    kCalendar;
+        {"issues", "FILE",
+         "TIPS and their real clean prices CSV (columns: id,maturity,coupon,dated,price and "
+         "optionally ref_cpi)",
+         "", true}} +
+    kCpi + kSettlement + kCalendar;
 
 double base_reference_cpi(const Args& args, const CpiHistory& cpi) {
     if (const auto given = args.get("ref-cpi")) {
@@ -143,6 +153,65 @@ void tips_cashflow_list(const Args& args, Report& report) {
     }
 }
 
+/// `--settle` when given, otherwise `--asof` advanced by `--settle-days` business days.
+Date issues_settlement(const Args& args, const Calendar& calendar) {
+    if (const auto settle = args.get("settle")) {
+        return Date::parse(*settle);
+    }
+    if (const auto as_of = args.get("asof")) {
+        const int days = parse_int(args.require("settle-days"), "--settle-days");
+        require(days >= 0, "--settle-days must be non-negative");
+        return calendar.advance(Date::parse(*as_of), days);
+    }
+    throw UsageError("give --settle, or --asof to derive the settlement date");
+}
+
+void tips_curve(const Args& args, Report& report) {
+    const Calendar calendar = load_calendar(args);
+    const Date settle = issues_settlement(args, calendar);
+    const ParametricModel model = parse_parametric_model(args.require("fit"));
+    const RealCurveFit fit = fit_real_curve(
+        settle, load_tips_quotes(args.require("issues"), load_cpi(args.require("cpi")), calendar),
+        model, parse_date_or_tenor(args.require("min-maturity"), settle));
+
+    double fitted = 0.0;
+    for (const RealCurveIssue& issue : fit.issues) {
+        fitted += issue.fitted ? 1.0 : 0.0;
+    }
+    Table& summary = report.add(Table::key_value("real_curve"));
+    summary.add("settle", settle.to_string());
+    summary.add("fit", to_string(model));
+    summary.add("issues", static_cast<double>(fit.issues.size()), 0);
+    summary.add("issues_fitted", fitted, 0);
+    add_curve_parameters(summary, *fit.curve);
+    summary.add("rmse_bp", fit.rmse * 1e4, 4);
+    summary.add("max_abs_error_bp", fit.max_error * 1e4, 4);
+    summary.add("fit_iterations", fit.iterations, 0);
+
+    Table& rates = report.add(Table("real_rates"));
+    rates.column("tenor").column("date").column("zero_cc_pct", 4).column("zero_sa_pct", 4);
+    rates.column("par_sa_pct", 4).column("discount", 6);
+    for (const std::string& tenor : split_list(args.require("tenors"))) {
+        const Date date = parse_date_or_tenor(tenor, settle);
+        require(date > settle, "'" + tenor + "' is not after " + settle.to_string());
+        rates.row({tenor, date.to_string(), fit.curve->zero_rate(date) * 100.0,
+                   fit.curve->zero_rate_compounded(date, 2) * 100.0,
+                   par_rate(*fit.curve, settle, date, 2, DayCount::ActActICMA, calendar) * 100.0,
+                   fit.curve->discount(date)});
+    }
+
+    Table& issues = report.add(Table("issues"));
+    issues.column("id").column("maturity").column("coupon_pct", 3).column("real_price", 5);
+    issues.column("real_yield_pct", 4).column("curve_yield_pct", 4).column("error_bp", 2);
+    issues.column("fitted");
+    for (const RealCurveIssue& i : fit.issues) {
+        const TipsSpec& spec = i.quote.tips.spec();
+        issues.row({spec.id, spec.maturity.to_string(), spec.coupon * 100.0, i.quote.real_clean,
+                    i.market_yield * 100.0, i.curve_yield * 100.0, i.error() * 1e4,
+                    std::string(i.fitted ? "yes" : "no")});
+    }
+}
+
 } // namespace
 
 std::vector<Command> tips_commands() {
@@ -178,6 +247,18 @@ std::vector<Command> tips_commands() {
         {"tips", "cashflows",
          "List a TIPS's remaining payments: real, and in dollars once the CPI is known",
          kTerms + face, "fit tips cashflows " + terms + " --settle 2026-01-30", tips_cashflow_list},
+        {"tips", "curve", "Fit a real yield curve to TIPS prices; show each issue against it",
+         kIssues +
+             std::vector<OptionSpec>{
+                 {"fit", "MODEL", "nelson-siegel | svensson", "svensson", false},
+                 {"min-maturity", "TENOR|DATE",
+                  "leave out of the fit issues maturing sooner than this after settlement", "18M",
+                  false},
+                 {"tenors", "LIST", "tenors at which to report real rates",
+                  "2Y,3Y,5Y,7Y,10Y,20Y,30Y", false}},
+         "fit tips curve --issues examples/data/tips.csv --cpi examples/data/cpi_u.csv "
+         "--asof 2026-12-30",
+         tips_curve},
     };
 }
 

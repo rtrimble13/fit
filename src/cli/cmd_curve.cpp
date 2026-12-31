@@ -43,18 +43,7 @@ constexpr int kParameterDecimals = 6;
 
 // A fitted curve's parameters, residual statistics and iterations as key-value rows.
 void add_fit_summary(Table& summary, const FitResult& fit) {
-    const ParametricParameters& p = fit.curve->parameters();
-    const bool svensson = fit.curve->model() == ParametricModel::Svensson;
-    summary.add("beta0_pct", p.beta0 * 100.0, kParameterDecimals);
-    summary.add("beta1_pct", p.beta1 * 100.0, kParameterDecimals);
-    summary.add("beta2_pct", p.beta2 * 100.0, kParameterDecimals);
-    if (svensson) {
-        summary.add("beta3_pct", p.beta3 * 100.0, kParameterDecimals);
-    }
-    summary.add("tau1_years", p.tau1, kParameterDecimals);
-    if (svensson) {
-        summary.add("tau2_years", p.tau2, kParameterDecimals);
-    }
+    add_curve_parameters(summary, *fit.curve);
     summary.add("rmse_bp", fit.rmse * 1e4, 4);
     summary.add("max_abs_error_bp", fit.max_error * 1e4, 4);
     summary.add("fit_iterations", fit.iterations, 0);

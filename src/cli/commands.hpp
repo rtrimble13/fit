@@ -5,6 +5,7 @@
 #include "fit/bond/bond.hpp"
 #include "fit/curve/bootstrap.hpp"
 #include "fit/curve/curve_set.hpp"
+#include "fit/curve/parametric.hpp"
 #include "fit/curve/yield_curve.hpp"
 #include "fit/io/table.hpp"
 #include "fit/time/calendar.hpp"
@@ -88,6 +89,9 @@ std::vector<NamedShift> parse_shifts(const std::string& text);
 
 /// Parses an ISO date, or a tenor added to `base`.
 Date parse_date_or_tenor(const std::string& text, Date base);
+
+/// Adds a fitted curve's parameters to a key-value table: betas in percent, taus in years.
+void add_curve_parameters(Table& table, const ParametricCurve& curve);
 
 double percent_option(const Args& args, const std::string& name);
 

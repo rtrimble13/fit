@@ -16,6 +16,21 @@ until the next release. See [docs/versioning-and-releases.md](docs/versioning-an
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-31
+
+A real yield curve from TIPS prices. Existing outputs are unchanged.
+
+### Added
+
+- `fit tips curve`: a Nelson-Siegel or Svensson real curve fitted by least squares to the real
+  prices of a list of TIPS. It reports real zero and par rates by tenor, and each issue's real
+  yield beside the curve's. Issues within 18 months of maturity are shown but not fitted
+  (`--min-maturity`).
+- `--issues FILE`, the TIPS on offer with their terms and real clean prices, and an invented
+  example of it, `examples/data/tips.csv`.
+- Library: `fit_real_curve`, `load_tips_quotes`, and `search_parametric`, the search behind
+  `fit_curve`, for any residuals.
+
 ## [0.8.0] - 2026-12-31
 
 Treasury inflation-protected securities (TIPS): index ratios, real prices and yields, and cash

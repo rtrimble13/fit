@@ -299,6 +299,22 @@ std::vector<NamedShift> parse_shifts(const std::string& text) {
     return out;
 }
 
+void add_curve_parameters(Table& table, const ParametricCurve& curve) {
+    constexpr int kDecimals = 6;
+    const ParametricParameters& p = curve.parameters();
+    const bool svensson = curve.model() == ParametricModel::Svensson;
+    table.add("beta0_pct", p.beta0 * 100.0, kDecimals);
+    table.add("beta1_pct", p.beta1 * 100.0, kDecimals);
+    table.add("beta2_pct", p.beta2 * 100.0, kDecimals);
+    if (svensson) {
+        table.add("beta3_pct", p.beta3 * 100.0, kDecimals);
+    }
+    table.add("tau1_years", p.tau1, kDecimals);
+    if (svensson) {
+        table.add("tau2_years", p.tau2, kDecimals);
+    }
+}
+
 Date parse_date_or_tenor(const std::string& text, Date base) {
     return Date::looks_like(text) ? Date::parse(text) : base.add(Period::parse(text));
 }

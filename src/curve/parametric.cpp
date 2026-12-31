@@ -133,28 +133,10 @@ double ParametricCurve::discount_t(double t) const {
     return t <= 0.0 ? 1.0 : std::exp(-zero_t(t) * t);
 }
 
-FitResult fit_curve(Date as_of, std::vector<Quote> quotes, const Calendar& calendar,
-                    const FitOptions& options) {
-    const ParametricModel model = options.model;
+ParametricSearch search_parametric(Date as_of, ParametricModel model,
+                                   const CurveResiduals& curve_residuals, double level,
+                                   double slope) {
     const auto k = static_cast<std::size_t>(parameter_count(model));
-    const std::string what = to_string(model) + " fit: ";
-    require(!quotes.empty(), what + "no quotes supplied");
-    require(quotes.size() >= k, what + "the model has " + std::to_string(k) +
-                                    " parameters, so it needs at least " + std::to_string(k) +
-                                    " quotes, not " + std::to_string(quotes.size()));
-    for (const auto& [curve, name] :
-         {std::pair{options.discount, "discount"}, std::pair{options.reference, "reference"}}) {
-        require(!curve || curve->as_of() == as_of,
-                what + "the " + name + " curve is as of " +
-                    (curve ? curve->as_of().to_string() : std::string()) + ", not " +
-                    as_of.to_string());
-    }
-    std::stable_sort(quotes.begin(), quotes.end(),
-                     [](const Quote& a, const Quote& b) { return a.pillar < b.pillar; });
-    for (const Quote& q : quotes) {
-        require(q.pillar > as_of, "quote '" + q.label + "': maturity is not after the as-of date");
-    }
-
     // x = (beta0, beta1, beta2, [beta3], ln tau1, [ln tau2]).
     const bool svensson = model == ParametricModel::Svensson;
     const std::size_t betas = svensson ? 4 : 3;
@@ -168,47 +150,19 @@ FitResult fit_curve(Date as_of, std::vector<Quote> quotes, const Calendar& calen
         p.tau2 = svensson ? std::exp(x[betas + 1]) : 1.0;
         return p;
     };
-    std::vector<QuotePricer> pricers;
-    pricers.reserve(quotes.size());
-    for (const Quote& q : quotes) {
-        pricers.emplace_back(q, calendar);
-    }
-    const auto implied_rates = [&](const YieldCurve& curve) {
-        std::vector<double> implied(quotes.size());
-        for (std::size_t i = 0; i < quotes.size(); ++i) {
-            implied[i] = pricers[i].implied(curve, options.discount ? *options.discount : curve,
-                                            options.reference.get());
-        }
-        return implied;
-    };
-    // The times the quotes ask the fitted curve for, from one pricing on a trial curve.
+    // The times the residuals ask the curve for, from one evaluation on a trial curve.
     std::vector<double> times;
     {
         const ParametricCurve trial(as_of, model, ParametricParameters{});
-        implied_rates(RecordingCurve(trial, times));
+        curve_residuals(RecordingCurve(trial, times));
         std::sort(times.begin(), times.end());
         times.erase(std::unique(times.begin(), times.end()), times.end());
     }
     const ResidualFunction residuals = [&](const std::vector<double>& x) {
         const ParametricCurve curve(as_of, model, parameters_of(x));
-        std::vector<double> r = implied_rates(TabulatedCurve(curve, times));
-        for (std::size_t i = 0; i < r.size(); ++i) {
-            r[i] = (r[i] - quotes[i].rate) * kBp;
-        }
-        return r;
+        return curve_residuals(TabulatedCurve(curve, times));
     };
 
-    // Start from the shortest and longest quotes as zero rates (a basis spread on top of its
-    // reference curve), with no curvature, over a fixed grid of taus.
-    const YieldCurve* reference =
-        options.reference ? options.reference.get() : options.discount.get();
-    const auto as_rate = [&](const Quote& q) {
-        return q.type == QuoteType::Basis && reference != nullptr
-                   ? reference->zero_rate(q.pillar) + q.rate
-                   : q.rate;
-    };
-    const double level = as_rate(quotes.back());
-    const double slope = as_rate(quotes.front()) - level;
     std::vector<std::vector<double>> taus;
     if (svensson) {
         // Every ordered pair: tau1 also shapes the slope, so the two taus are not symmetric.
@@ -261,8 +215,68 @@ FitResult fit_curve(Date as_of, std::vector<Quote> quotes, const Calendar& calen
         }
     }
 
+    return {std::make_shared<ParametricCurve>(as_of, model, parameters_of(best.x)),
+            best.iterations};
+}
+
+FitResult fit_curve(Date as_of, std::vector<Quote> quotes, const Calendar& calendar,
+                    const FitOptions& options) {
+    const ParametricModel model = options.model;
+    const auto k = static_cast<std::size_t>(parameter_count(model));
+    const std::string what = to_string(model) + " fit: ";
+    require(!quotes.empty(), what + "no quotes supplied");
+    require(quotes.size() >= k, what + "the model has " + std::to_string(k) +
+                                    " parameters, so it needs at least " + std::to_string(k) +
+                                    " quotes, not " + std::to_string(quotes.size()));
+    for (const auto& [curve, name] :
+         {std::pair{options.discount, "discount"}, std::pair{options.reference, "reference"}}) {
+        require(!curve || curve->as_of() == as_of,
+                what + "the " + name + " curve is as of " +
+                    (curve ? curve->as_of().to_string() : std::string()) + ", not " +
+                    as_of.to_string());
+    }
+    std::stable_sort(quotes.begin(), quotes.end(),
+                     [](const Quote& a, const Quote& b) { return a.pillar < b.pillar; });
+    for (const Quote& q : quotes) {
+        require(q.pillar > as_of, "quote '" + q.label + "': maturity is not after the as-of date");
+    }
+
+    std::vector<QuotePricer> pricers;
+    pricers.reserve(quotes.size());
+    for (const Quote& q : quotes) {
+        pricers.emplace_back(q, calendar);
+    }
+    const auto implied_rates = [&](const YieldCurve& curve) {
+        std::vector<double> implied(quotes.size());
+        for (std::size_t i = 0; i < quotes.size(); ++i) {
+            implied[i] = pricers[i].implied(curve, options.discount ? *options.discount : curve,
+                                            options.reference.get());
+        }
+        return implied;
+    };
+    const CurveResiduals residuals = [&](const YieldCurve& curve) {
+        std::vector<double> r = implied_rates(curve);
+        for (std::size_t i = 0; i < r.size(); ++i) {
+            r[i] = (r[i] - quotes[i].rate) * kBp;
+        }
+        return r;
+    };
+
+    // Start from the shortest and longest quotes as zero rates (a basis spread on top of its
+    // reference curve), with no curvature, over a fixed grid of taus.
+    const YieldCurve* reference =
+        options.reference ? options.reference.get() : options.discount.get();
+    const auto as_rate = [&](const Quote& q) {
+        return q.type == QuoteType::Basis && reference != nullptr
+                   ? reference->zero_rate(q.pillar) + q.rate
+                   : q.rate;
+    };
+    const double level = as_rate(quotes.back());
+    const double slope = as_rate(quotes.front()) - level;
+    const ParametricSearch best = search_parametric(as_of, model, residuals, level, slope);
+
     FitResult result;
-    result.curve = std::make_shared<ParametricCurve>(as_of, model, parameters_of(best.x));
+    result.curve = best.curve;
     result.implied = implied_rates(*result.curve);
     double squares = 0.0;
     for (std::size_t i = 0; i < quotes.size(); ++i) {

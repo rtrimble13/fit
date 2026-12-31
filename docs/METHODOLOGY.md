@@ -469,6 +469,26 @@ The default calendar is `us`, the government bond market's. Treasury pays on day
 Reserve is open, which include Good Friday, so a coupon on a Good Friday is shown one business day
 late.
 
+**Real curve.** `fit tips curve` fits a parametric curve (section 4) to the real prices of a
+list of TIPS, as of their settlement date. The curve discounts real cash flows, so its rates are
+real. It minimises
+
+```
+sum over issues of [ (P_i + A_i - V_i) / (D_i (P_i + A_i)) ]^2
+```
+
+where `V_i` is the value of issue `i`'s real cash flows on the curve and `D_i` its real modified
+duration at the market price. Each term is, to first order, the curve's yield less the issue's.
+Weighting by price instead would let long issues set the curve. The search is that of section 4.
+
+- `curve_yield_pct` is the street real yield of `V_i`, and `error_bp` is it less the market's:
+  positive for an issue dear against the curve. `rmse_bp` and `max_abs_error_bp` are over the
+  fitted issues, from these exact errors.
+- Issues maturing sooner than `--min-maturity` after settlement (18 months by default) are priced
+  but not fitted. Seasonal swings in the unadjusted CPI and the indexation lag move their real
+  yields by tens of basis points or more.
+- The par floor is given no value, so a recent issue, whose floor is worth the most, can look dear.
+
 ## 6. Horizon analysis
 
 Inputs: settlement `s`, horizon date `h` (`s < h <` maturity), today's curve, the bond's
@@ -585,6 +605,8 @@ Expected values in the test suite come from sources independent of this code bas
 | October 2025 index number | the regulation's formula for an unreported CPI | `5e-4`, the rounding |
 | TIPS price at a real yield, `treasury` convention | the examples of Appendix B, III; four auctions' high yields and prices, from the same reports | `1.5e-6`, the rounding |
 | TIPS real price, yield and duration, `street` convention | QuantLib 1.44 `BondFunctions` on the real cash flows | `1e-8` |
+| Real curve of the example TIPS, Nelson-Siegel and Svensson | SciPy 1.18 `least_squares` from a grid of starts, over QuantLib 1.44 `FixedRateBond` cash flows, yields and durations | `1e-9` on real zero rates |
+| Real curve from TIPS priced on known parameters | exact recovery | `1e-9`; `1e-7` Svensson |
 | US government bond calendar | QuantLib, every day 1990-2060 | exact |
 | TARGET and UK calendars | QuantLib 1.44 `TARGET` and `UnitedKingdom(Settlement)`, and python-holidays 0.109 `XECB` (from 1999, when TARGET began) and `UnitedKingdom(ENG)`, every day 1990-2060 | exact |
 | Japan calendar | python-holidays 0.109 `Japan` plus the banks' 2-3 January and 31 December, every day 1990-2060; QuantLib 1.44 `Japan` from 2004 (before 2004 it differs on 27 days: equinox dates and 6 May substitute days before the 2007 amendment, where the official dates are used) | exact |
