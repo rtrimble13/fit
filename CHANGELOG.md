@@ -31,7 +31,8 @@ flows. Existing outputs are unchanged.
 - `fit tips cashflows`: remaining payments, real, and in dollars once the CPI is known, with the
   par floor at maturity.
 - `--cpi FILE`, the monthly CPI-U (`CPIAUCNS`), as `duk macro` and FRED write it. October 2025,
-  which BLS did not publish, uses the index number Treasury announced.
+  which BLS did not publish, uses the index number Treasury announced. May to August 2016,
+  which BLS later corrected, keep the first values, as Treasury does.
 - `examples/data/cpi_u.csv`: the CPI-U from 1995 to November 2026.
 - Library: `CpiHistory`, `index_ratio`, `Tips`, `value_tips`, `tips_cashflows`.
 - [ADR 0022](docs/adr/0022-tips-real-curve-and-ladder.md) (proposed), which also sets out the real

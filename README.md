@@ -383,7 +383,8 @@ Results go to standard output; errors and warnings go to standard error, prefixe
 
 Numerical output is tested against sources independent of this code:
 
-- the worked examples of Treasury's TIPS regulation, and prices and index ratios of its auctions;
+- the worked examples of Treasury's TIPS regulation, prices and index ratios of its auctions, and
+  its published daily index ratios;
 - published Microsoft Excel reference values for price, yield and duration;
 - QuantLib, for accrued interest, price, duration and convexity across day counts,
   frequencies and stub periods, for bootstrapped discount factors, and for z-spread pricing,

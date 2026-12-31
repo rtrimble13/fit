@@ -47,16 +47,22 @@ double truncate_and_round(std::int64_t numerator, std::int64_t denominator, std:
     return static_cast<double>((millionths + 5) / 10) / kRefCpiUnits;
 }
 
-/// Index numbers Treasury announced for months whose CPI was not reported by the end of the
-/// following month, in thousandths. Under 31 CFR 356, Appendix B, I.B.4(iv)(c) they stay in
-/// force even if BLS publishes the month later. October 2025 is the only one: the lapse in
-/// appropriations stopped the survey. Treasury's TIPS/CPI release of 18 December 2025 gives
-/// 325.604, which is the regulation's formula: 324.800 * (324.800 / 315.301)^(1/12).
-const std::map<int, std::int64_t>& announced_index_numbers() {
-    static const std::map<int, std::int64_t> announced{
-        {2025 * kMonths + 9, 325'604},
+/// The index numbers Treasury uses where the CPI that BLS now publishes differs, in thousandths
+/// (31 CFR 356, Appendix B, I.B.4).
+///
+/// - A CPI revised after it was reported keeps its first value, (i). On 18 October 2016 BLS
+///   corrected May to August 2016. These are the values before that, read from the reference
+///   CPIs of 1 August to 1 November 2016 in Treasury's TIPS/CPI data (FiscalData).
+/// - A CPI not reported by the end of the following month is replaced for good by the number
+///   Treasury announces, (iv). The lapse in appropriations stopped the survey for October 2025.
+///   Treasury's release of 18 December 2025 gives 325.604, which is the regulation's formula:
+///   324.800 * (324.800 / 315.301)^(1/12).
+const std::map<int, std::int64_t>& index_numbers_in_force() {
+    static const std::map<int, std::int64_t> in_force{
+        {2016 * kMonths + 4, 240'236}, {2016 * kMonths + 5, 241'038}, {2016 * kMonths + 6, 240'647},
+        {2016 * kMonths + 7, 240'853}, {2025 * kMonths + 9, 325'604},
     };
-    return announced;
+    return in_force;
 }
 
 } // namespace
@@ -69,12 +75,12 @@ void CpiHistory::add(Date month, double cpi) {
 }
 
 bool CpiHistory::has(int month_index) const {
-    return by_month_.contains(month_index) || announced_index_numbers().contains(month_index);
+    return by_month_.contains(month_index) || index_numbers_in_force().contains(month_index);
 }
 
 std::int64_t CpiHistory::thousandths(int month_index) const {
-    const auto& announced = announced_index_numbers();
-    if (const auto it = announced.find(month_index); it != announced.end()) {
+    const auto& in_force = index_numbers_in_force();
+    if (const auto it = in_force.find(month_index); it != in_force.end()) {
         return it->second;
     }
     const auto it = by_month_.find(month_index);
