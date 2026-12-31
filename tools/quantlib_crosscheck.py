@@ -411,9 +411,10 @@ import csv
 cpi_file=DATA+"cpi_u.csv"
 us=ql.USCPI()
 ql.Settings.instance().evaluationDate=D("2026-12-31")
+# Treasury's own numbers: the values of 2016 before BLS corrected them, and October 2025.
+in_force={"2016-05-01":240.236,"2016-06-01":241.038,"2016-07-01":240.647,"2016-08-01":240.853,"2025-10-01":325.604}
 for row in csv.DictReader(l for l in open(cpi_file) if not l.startswith("#")):
-    # October 2025 was not published; 325.604 is the number Treasury announced for it.
-    us.addFixing(D(row["date"]),float(row["CPIAUCNS"] or 325.604))
+    us.addFixing(D(row["date"]),float(in_force.get(row["date"]) or row["CPIAUCNS"]))
 worst=0.0
 days=fit("tips","index","--cpi",cpi_file,"--start","1997-01-15","--end","2027-01-31")["index"]
 for row in days:

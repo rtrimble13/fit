@@ -37,7 +37,8 @@ The ratio is below 1 here because the CPI fell in late 2025. Treasury publishes 
 month, so any row can be checked. `--ref-cpi` takes the published base in place of `--dated`.
 
 BLS published no CPI for October 2025, so the example file leaves it empty. fit uses 325.604, the
-number Treasury announced for that month.
+number Treasury announced for that month. It also keeps the first values of May to August 2016, which
+BLS later corrected, because Treasury does.
 
 ## 2. Price and settlement amount
 

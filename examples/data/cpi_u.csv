@@ -1,5 +1,6 @@
 # CPI-U, US city average, all items, 1982-84=100, not seasonally adjusted (BLS
 # CUUR0000SA0), as FRED's CPIAUCNS gave it on 2026-12-31. BLS did not publish October 2025.
+# May to August 2016 are as BLS corrected them; fit uses the first values, as Treasury does.
 date,CPIAUCNS
 1995-01-01,150.300
 1995-02-01,150.900

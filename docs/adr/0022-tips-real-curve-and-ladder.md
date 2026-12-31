@@ -23,6 +23,8 @@ Facts that shape the design:
   are truncated to six decimals and rounded to five.
 - BLS published no CPI for October 2025. Treasury announced 325.604 in its place, and the
   regulation keeps such a number in force whatever is published later.
+- Treasury keeps a CPI's first value when BLS revises it. BLS corrected May to August 2016, and the
+  series published today holds the corrections.
 - Auction results quote real yields that discount the part-period to the next coupon with simple
   interest. fit, QuantLib and the market's street convention compound it.
 - No TIPS matures in some years. On 31 December 2026 those are 2037 to 2039.
@@ -102,7 +104,7 @@ The decision is delivered in three changes: valuation, the curve, then the ladde
 ### Validation
 
 Under [ADR 0012](0012-testing-and-numerical-validation.md): the regulation's worked examples;
-prices and index ratios of Treasury auctions; QuantLib for the Ref CPI on every day from 1997, for
+prices and index ratios of Treasury auctions; Treasury's published daily index ratios; QuantLib for the Ref CPI on every day from 1997, for
 real prices and yields, and for the curve; and hand-worked ladders.
 
 ## Consequences
