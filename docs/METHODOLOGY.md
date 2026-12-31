@@ -489,6 +489,33 @@ Weighting by price instead would let long issues set the curve. The search is th
   yields by tens of basis points or more.
 - The par floor is given no value, so a recent issue, whose floor is worth the most, can look dear.
 
+### 5.5 TIPS ladders
+
+`fit tips ladder` buys TIPS to hold to maturity, so that their real cash flows reach a stated
+amount in each year. Prices are not forecast and nothing is sold. Real dollars are those of the
+settlement date `s`: a face amount `F` pays `F C/2 x IR(s)` on each coupon date and `F x IR(s)` at
+maturity. The par floor is given no value.
+
+Year `k` runs from the day it begins to the day before year `k + 1` begins, and a payment belongs
+to the year of its payment date. From the last year to the first:
+
+1. `shortfall = need - payments in the year from issues already bought`. If it is not positive,
+   nothing is bought.
+2. Of the issues whose final payment falls in the year, take the one with the highest street real
+   yield, or with `--select earliest` the first to be repaid. If there is none, the year is a gap:
+   it keeps the coupons it has, and the rest is `uncovered`.
+3. Buy the fewest lots whose payments in the year reach the shortfall.
+
+- Every payment and cost is rounded to the cent, half up, and totals are sums of those.
+- `cost` is the settlement amount of section 5.4, accrued interest included.
+- `uncovered` is `max(need - pays, 0)` for the year. A surplus is not carried forward, so
+  `need - pays` over the whole ladder is not the total uncovered.
+- Coupons paid before the first year begins are in no year. `paid_before_start` reports them.
+- A year that has ended by settlement is refused. One already under way is taken as it stands, with
+  the payments still to come.
+
+The rule is not a proof of least cost ([ADR 0022](adr/0022-tips-real-curve-and-ladder.md)).
+
 ## 6. Horizon analysis
 
 Inputs: settlement `s`, horizon date `h` (`s < h <` maturity), today's curve, the bond's
@@ -607,6 +634,8 @@ Expected values in the test suite come from sources independent of this code bas
 | TIPS real price, yield and duration, `street` convention | QuantLib 1.44 `BondFunctions` on the real cash flows | `1e-8` |
 | Real curve of the example TIPS, Nelson-Siegel and Svensson | SciPy 1.18 `least_squares` from a grid of starts, over QuantLib 1.44 `FixedRateBond` cash flows, yields and durations | `1e-9` on real zero rates |
 | Real curve from TIPS priced on known parameters | exact recovery | `1e-9`; `1e-7` Svensson |
+| TIPS ladder: issues, lots, cost, payments by year, a gap year, coupons before the start | hand calculation at an index ratio of 1.25 | exact, to the cent |
+| The example 30-year ladder's file | recomputed in decimal arithmetic from the file alone, with payment dates from QuantLib 1.44: every year's payments, every cost, and that one lot less of any issue falls short | exact, to the cent |
 | US government bond calendar | QuantLib, every day 1990-2060 | exact |
 | TARGET and UK calendars | QuantLib 1.44 `TARGET` and `UnitedKingdom(Settlement)`, and python-holidays 0.109 `XECB` (from 1999, when TARGET began) and `UnitedKingdom(ENG)`, every day 1990-2060 | exact |
 | Japan calendar | python-holidays 0.109 `Japan` plus the banks' 2-3 January and 31 December, every day 1990-2060; QuantLib 1.44 `Japan` from 2004 (before 2004 it differs on 27 days: equinox dates and 6 May substitute days before the 2007 amendment, where the official dates are used) | exact |

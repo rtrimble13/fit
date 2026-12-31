@@ -83,4 +83,7 @@ private:
 /// Formats a number with fixed decimals and optional thousands separators.
 std::string format_number(double value, int decimals, bool grouped = false);
 
+/// `text` as a quoted JSON string.
+std::string json_string(const std::string& text);
+
 } // namespace fit

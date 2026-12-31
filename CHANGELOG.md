@@ -16,6 +16,20 @@ until the next release. See [docs/versioning-and-releases.md](docs/versioning-an
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-31
+
+A builder of TIPS ladders, with a file for portable's `spend`. Existing outputs are unchanged.
+
+### Added
+
+- `fit tips ladder`: from a schedule of real cash flows by year and a list of TIPS on offer, the
+  issues and face amounts to buy and hold to maturity, their cost, what each year pays, and the
+  years in which no issue on offer matures, with what stays uncovered.
+- `--needs FILE`, the schedule: `year,amount`, or the output of portable's
+  `spend floor --format csv` as it is. `examples/data/ladder_needs.csv` is an example.
+- `--write FILE`: the ladder as JSON, with every amount, rate, price and ratio as decimal text.
+- Library: `build_ladder`, `load_ladder_needs`, `ladder_json`, and `json_string`.
+
 ## [0.9.0] - 2026-12-31
 
 A real yield curve from TIPS prices. Existing outputs are unchanged.

@@ -31,6 +31,7 @@ independent SciPy fit and with a reconstructed data set.
 TIPS reference CPIs are compared with QuantLib's CPI.laggedFixing on every day from 1997, and
 real prices and durations with BondFunctions on the real cash flows. The real curve is compared
 with an independent SciPy fit to the example issues' QuantLib cash flows (ADR 0022).
+The ladder file is recomputed in decimal arithmetic from its own contents.
 """
 import json
 import subprocess
@@ -471,5 +472,35 @@ for model in ("nelson-siegel","svensson"):
     for n in rep["real_rates"]:
         t=(D(n["date"])-settle)/365
         cmp(model+" real zero "+n["tenor"],n["zero_cc_pct"]/100,float(zeros(xs,np.array([t]),nb)[0]),1e-8)
+# The ladder (ADR 0022), from its file alone, in decimal arithmetic: each issue's payment dates
+# from QuantLib, every payment and cost rounded to the cent, the years' totals, and that one lot
+# less of any issue would leave its year short.
+from decimal import Decimal, ROUND_HALF_UP
+out=os.path.join(tempfile.mkdtemp(),"ladder.json")
+fit("tips","ladder","--issues",DATA+"tips.csv","--cpi",cpi_file,"--needs",DATA+"ladder_needs.csv","--start","2026-12-31","--asof","2026-12-30","--write",out)
+lad=json.load(open(out)); os.remove(out)
+cent=lambda x:x.quantize(Decimal("0.01"),rounding=ROUND_HALF_UP)
+begins=[D(y["begins"]) for y in lad["cash_flows"]]; begins.append(begins[-1]+ql.Period("1Y"))
+gov=ql.UnitedStates(ql.UnitedStates.GovernmentBond)
+def pays(q,face):
+    c=Decimal(q["coupon_pct"])/200; ir=Decimal(q["index_ratio"]); by=[Decimal(0)]*len(lad["cash_flows"])
+    sch=ql.Schedule(D(q["dated"]),D(q["maturity"]),ql.Period(6,ql.Months),ql.NullCalendar(),ql.Unadjusted,ql.Unadjusted,ql.DateGeneration.Backward,False)
+    for d in list(sch)[1:]:
+        p=gov.adjust(d,ql.Following)
+        if p>D(lad["settle"]):
+            k=max(i for i in range(len(by)) if begins[i]<=p)
+            by[k]+=cent(face*c*ir)+(cent(face*ir) if d==D(q["maturity"]) else 0)
+    return by
+held=[pays(q,Decimal(q["face"])) for q in lad["issues"]]
+total=[sum(h[k] for h in held) for k in range(len(lad["cash_flows"]))]
+cmp("ladder years that differ",sum(t!=Decimal(y["pays"]) for t,y in zip(total,lad["cash_flows"])),0,0)
+costs=[cent(Decimal(q["face"])/100*(Decimal(q["real_price"])+Decimal(q["real_accrued"]))*Decimal(q["index_ratio"])) for q in lad["issues"]]
+cmp("ladder costs that differ",sum(c!=Decimal(q["cost"]) for c,q in zip(costs,lad["issues"])),0,0)
+cmp("ladder cost",float(Decimal(lad["cost"])),float(sum(costs)),0)
+over=0
+for q,h in zip(lad["issues"],held):
+    k=q["year"]-1; fewer=pays(q,Decimal(q["face"])-Decimal(lad["lot"]))
+    over+=total[k]-h[k]+fewer[k]>=Decimal(lad["cash_flows"][k]["need"])
+cmp("ladder issues with a lot to spare",over,0,0)
 print(f"{failures} failure(s)")
 sys.exit(1 if failures else 0)

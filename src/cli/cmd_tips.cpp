@@ -4,7 +4,9 @@
 #include "fit/bond/tips.hpp"
 #include "fit/core/error.hpp"
 #include "fit/io/csv.hpp"
+#include "fit/portfolio/ladder.hpp"
 
+#include <fstream>
 #include <limits>
 
 namespace fit::cli {
@@ -212,6 +214,88 @@ void tips_curve(const Args& args, Report& report) {
     }
 }
 
+// Cents as dollars, for the report; the file carries exact text.
+double dollars(Cents amount) {
+    return static_cast<double>(amount) / 100.0;
+}
+
+void write_file(const std::string& path, const std::string& content) {
+    std::ofstream out(path, std::ios::binary);
+    out << content;
+    out.close();
+    require(!out.fail(), "cannot write '" + path + "'");
+}
+
+void tips_ladder(const Args& args, Report& report) {
+    const auto as_of = args.get("asof");
+    const auto file = args.get("write");
+    if (file && !as_of) {
+        throw UsageError("--write needs --asof, the date the prices are of");
+    }
+    const Calendar calendar = load_calendar(args);
+    const Date settle = issues_settlement(args, calendar);
+    const CpiHistory cpi = load_cpi(args.require("cpi"));
+    const auto start = args.get("start");
+    LadderOptions options;
+    options.lot = parse_int(args.require("lot"), "--lot");
+    options.selection = parse_ladder_selection(args.require("select"));
+    const Ladder ladder = build_ladder(
+        load_tips_quotes(args.require("issues"), cpi, calendar), settle, cpi.reference_cpi(settle),
+        load_ladder_needs(args.require("needs"),
+                          start ? std::optional<Date>(Date::parse(*start)) : std::nullopt),
+        options);
+
+    Cents need = 0;
+    Cents pays = 0;
+    Cents uncovered = 0;
+    for (const LadderRung& y : ladder.years) {
+        need += y.need.amount;
+        pays += y.pays();
+        uncovered += y.uncovered();
+    }
+    Table& summary = report.add(Table::key_value("ladder"));
+    summary.add("settle", settle.to_string());
+    summary.add("ref_cpi", ladder.reference_cpi, 5);
+    summary.add("selection", to_string(options.selection));
+    summary.add("issues", static_cast<double>(ladder.holdings.size()), 0);
+    summary.add("cost", dollars(ladder.cost), 2, true);
+    summary.add("need", dollars(need), 2, true);
+    summary.add("pays", dollars(pays), 2, true);
+    summary.add("uncovered", dollars(uncovered), 2, true);
+    summary.add("paid_before_start", dollars(ladder.before_start), 2, true);
+
+    Table& years = report.add(Table("cash_flows"));
+    years.column("year").column("begins").column("need", 2, true).column("coupons", 2, true);
+    years.column("principal", 2, true).column("pays", 2, true).column("uncovered", 2, true);
+    years.column("issue");
+    for (const LadderRung& y : ladder.years) {
+        const std::string year = std::to_string(y.need.year);
+        years.row({year, y.need.begins.to_string(), dollars(y.need.amount), dollars(y.coupons),
+                   dollars(y.principal), dollars(y.pays()), dollars(y.uncovered()),
+                   y.holding ? ladder.holdings[*y.holding].quote.tips.spec().id : std::string()});
+        if (y.gap) {
+            report.warn("no TIPS on offer is repaid in year " + year + ", which begins " +
+                        y.need.begins.to_string() + ": " + cents_text(y.uncovered()) + " of " +
+                        cents_text(y.need.amount) + " is uncovered");
+        }
+    }
+
+    Table& issues = report.add(Table("issues"));
+    issues.column("id").column("maturity").column("coupon_pct", 3).column("real_price", 5);
+    issues.column("real_yield_pct", 4).column("index_ratio", 5).column("face", 0, true);
+    issues.column("cost", 2, true).column("year");
+    for (const LadderHolding& h : ladder.holdings) {
+        const TipsSpec& spec = h.quote.tips.spec();
+        issues.row({spec.id, spec.maturity.to_string(), spec.coupon * 100.0, h.quote.real_clean,
+                    h.value.real_yield * 100.0, h.value.index_ratio, static_cast<double>(h.face),
+                    dollars(h.cost), std::to_string(h.year)});
+    }
+    if (file) {
+        write_file(*file, ladder_json(ladder, {Date::parse(*as_of), args.require("issues"),
+                                               args.require("cpi"), args.require("needs")}));
+    }
+}
+
 } // namespace
 
 std::vector<Command> tips_commands() {
@@ -259,6 +343,25 @@ std::vector<Command> tips_commands() {
          "fit tips curve --issues examples/data/tips.csv --cpi examples/data/cpi_u.csv "
          "--asof 2026-12-30",
          tips_curve},
+        {"tips", "ladder", "Build a ladder of TIPS to a schedule of real cash flows by year",
+         kIssues +
+             std::vector<OptionSpec>{
+                 {"needs", "FILE",
+                  "real cash flow wanted by year CSV (columns: year, amount and optionally "
+                  "begins), "
+                  "or the output of portable's 'spend floor --format csv'",
+                  "", true},
+                 {"start", "DATE", "first day of year 1, when the needs file has no begins column",
+                  "", false},
+                 {"lot", "FACE", "face amounts are multiples of this, itself a multiple of 100",
+                  "1000", false},
+                 {"select", "RULE",
+                  "which issue to buy when several mature in a year: highest-yield | earliest",
+                  "highest-yield", false},
+                 {"write", "FILE", "also write the ladder as JSON, replacing FILE", "", false}},
+         "fit tips ladder --issues examples/data/tips.csv --cpi examples/data/cpi_u.csv "
+         "--needs examples/data/ladder_needs.csv --start 2026-12-31 --asof 2026-12-30",
+         tips_ladder},
     };
 }
 

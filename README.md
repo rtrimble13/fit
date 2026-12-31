@@ -49,7 +49,7 @@ shift  clean_end  yield_end_pct  coupon_income    roll  curve_shift  reinvestmen
 |------|--------------|
 | **Yield curves** | Bootstrap a zero curve from deposits, FRAs, 3M IMM futures (SOFR futures, with convexity adjustments), OIS and term-rate swaps, basis swaps, par bond yields and zero rates. Multi-curve: bootstrap a term-rate projection curve on an OIS discount curve, or from basis swaps against another curve's index (e.g. 6M Term SOFR from 3M). Five interpolation schemes (`flat-forward`, `linear-zero`, `cubic-zero`, `monotone-cubic`, and Hagan-West `monotone-convex` for continuous, positive forwards). Flat-forward or flat-zero extrapolation beyond the last pillar. Exact repricing of every input, reported per instrument. Or a Nelson-Siegel or Svensson least-squares fit to the same quotes, with per-quote residuals and RMSE, used by every command like a bootstrapped curve. Zero, par, forward and instantaneous forward rates at any tenor or date; forward strips; forward-implied future curves. |
 | **Bond valuation** | Price from yield, yield from price, price off a curve with a z-spread, implied z-spread from a price. Accrued interest, clean and dirty prices, cashflow schedules with discount factors. Six day-count conventions, short first coupons, month-end rolls, business-day adjusted payments. |
-| **TIPS** | Treasury's daily reference CPI and index ratio, exact to the published digit. Real price from real yield and back, in the street or Treasury convention; inflation-adjusted price, accrued interest and settlement amount. Cash flows, real and in dollars, with the par floor at maturity. A Nelson-Siegel or Svensson real curve fitted to TIPS prices, with each issue's yield against it. |
+| **TIPS** | Treasury's daily reference CPI and index ratio, exact to the published digit. Real price from real yield and back, in the street or Treasury convention; inflation-adjusted price, accrued interest and settlement amount. Cash flows, real and in dollars, with the par floor at maturity. A Nelson-Siegel or Svensson real curve fitted to TIPS prices, with each issue's yield against it. Ladders held to maturity, built to a schedule of real cash flows by year, with their cost and the years that cannot be filled. |
 | **Risk** | Macaulay and modified duration, convexity, DV01. Effective duration and convexity and key-rate DV01s by bump-and-reprice on a user-defined tenor ladder. |
 | **Forecasting** | Horizon analysis: projected price and total return to any horizon under an unchanged curve or realised forwards, with parallel shocks and curve twists. Return attribution into coupon income, roll-down, curve move and reinvestment. |
 | **Portfolio valuation** | Mark-to-market and mark-to-model in one book, long and short. Aggregated market value, DV01, duration, convexity and yield; key-rate ladder by position; scenario P&L by full repricing; cashflow ladders. |
@@ -71,7 +71,7 @@ $ cmake --preset release
 $ cmake --build --preset release
 $ ctest --preset release
 $ build/release/fit --version
-fit 0.9.0
+fit 0.10.0
 ```
 
 Install to a prefix (optional):
@@ -227,6 +227,7 @@ an example.
 | `fit tips price` | Real price and yield, index ratio and settlement amount of a TIPS |
 | `fit tips cashflows` | A TIPS's remaining payments, real and in dollars |
 | `fit tips curve` | A real yield curve fitted to TIPS prices, and each issue against it |
+| `fit tips ladder` | A ladder of TIPS built to a schedule of real cash flows by year; `--write` saves it as JSON |
 | `fit portfolio value` | Position and portfolio valuation |
 | `fit portfolio risk` | Key-rate DV01 ladder by position |
 | `fit portfolio scenario` | P&L under parallel shifts and twists |
@@ -241,6 +242,7 @@ Option groups shared across commands:
 | Bond | `--maturity DATE` `--coupon PCT` `--frequency 1\|2\|4\|12` `--daycount DC` `--issue DATE` `--settle DATE` `--settle-days N` `--no-eom` |
 | TIPS | `--maturity DATE` `--coupon PCT` `--dated DATE` `--ref-cpi CPI` `--cpi FILE` `--settle DATE` or `--asof DATE` `--settle-days N` `--calendar` (default `us`) `--yield-convention street\|treasury` |
 | TIPS curve | `--issues FILE` `--cpi FILE` `--settle DATE` or `--asof DATE` `--fit nelson-siegel\|svensson` `--min-maturity TENOR` `--tenors LIST` |
+| TIPS ladder | `--issues FILE` `--cpi FILE` `--needs FILE` `--start DATE` `--settle DATE` or `--asof DATE` `--lot FACE` `--select highest-yield\|earliest` `--write FILE` |
 | Mark | one of `--price PX` (clean), `--yield PCT`, `--zspread BP`; none means "on the curve, no spread" |
 | Risk | `--key-tenors LIST` `--bump-bp BP` |
 | Scenarios | `--shifts LIST` e.g. `-50,0,50` or twists `2Y:-25/10Y:25` |
@@ -345,6 +347,23 @@ TIPS-2036-01,2036-01-15,2.250,2026-01-15,,93.21875
 | `dated` | yes | original dated date, from which inflation accrues |
 | `ref_cpi` | no | reference CPI on the dated date; computed from `--cpi` when empty |
 | `price` | yes | real clean price per 100, as quoted, before indexation |
+
+**Ladder needs** (`--needs`): the real cash flow wanted in each year.
+
+```csv
+year,begins,amount
+1,2026-12-31,40000
+2,2027-12-31,40000
+```
+
+| Column | Required | Meaning |
+|--------|----------|---------|
+| `year` | yes | plan year, each one after the last |
+| `amount` | yes | dollars of the settlement date, at most two decimals; or `ladder target` |
+| `begins` | no | first day of the year; without it, `--start` gives the first day of year 1 |
+
+The output of portable's `spend floor --format csv` is read as it is: its `Ladder target` is the
+amount and its other columns are not used.
 
 **Holidays** (`--holidays`): one `YYYY-MM-DD` per line.
 
