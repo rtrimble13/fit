@@ -254,5 +254,5 @@ Parallel moves produce nearly the same P&L with and without the switch, as inten
 predict (roughly 4,100 x 10 at the 10Y point plus 4,500 x 10 at the 30Y point), now confirmed
 by full repricing before the trade is done.
 
-This completes the walk-throughs. For formulas and conventions see
+Next: [TIPS](06-tips.md). For formulas and conventions see
 [METHODOLOGY.md](../METHODOLOGY.md); for what is planned next see [ROADMAP.md](../ROADMAP.md).

@@ -30,6 +30,7 @@ ADRs are the authoritative explanation of *why* the code looks the way it does; 
 | [0019](0019-basis-swaps-and-reference-curves.md) | Basis swaps and reference curves | Accepted |
 | [0020](0020-parametric-curve-fitting.md) | Parametric curve fitting (Nelson-Siegel and Svensson) | Accepted |
 | [0021](0021-market-and-joint-calendars.md) | Market calendars and joint calendars | Accepted |
+| [0022](0022-tips-real-curve-and-ladder.md) | TIPS: the index ratio, a real curve and a ladder | Proposed |
 
 ## When an ADR is required
 

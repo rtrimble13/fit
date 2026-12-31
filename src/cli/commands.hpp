@@ -30,6 +30,7 @@ struct Command {
 
 std::vector<Command> curve_commands();
 std::vector<Command> bond_commands();
+std::vector<Command> tips_commands();
 std::vector<Command> portfolio_commands();
 
 // ---- Shared option groups and their loaders ----------------------------------------------------
