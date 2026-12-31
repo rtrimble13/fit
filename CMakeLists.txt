@@ -52,6 +52,8 @@ add_library(fit_core STATIC
   src/bond/tips.cpp
   src/bond/real_curve.cpp
   src/portfolio/portfolio.cpp
+  src/portfolio/ladder.cpp
+  src/portfolio/ladder_file.cpp
   src/io/csv.cpp
   src/io/table.cpp
 )

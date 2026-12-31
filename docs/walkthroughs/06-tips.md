@@ -1,7 +1,7 @@
 # Walk-through 6: TIPS
 
 This walk-through prices a Treasury inflation-protected security (TIPS), checks it against a real
-auction, lists its payments and fits a real curve.
+auction, lists its payments, fits a real curve and builds a ladder.
 
 The CPI in [`examples/data/cpi_u.csv`](../../examples/data/cpi_u.csv) is the published series. The
 example is the 10-year TIPS that Treasury auctioned on 22 January 2026: a 1.875% real coupon, dated
@@ -12,6 +12,7 @@ example is the 10-year TIPS that Treasury auctioned on 22 January 2026: a 1.875%
 - [3. Real yield from price](#3-real-yield-from-price)
 - [4. Cash flows](#4-cash-flows)
 - [5. A real curve](#5-a-real-curve)
+- [6. A ladder](#6-a-ladder)
 
 ## 1. The index ratio
 
@@ -184,5 +185,87 @@ and with inflation already known but not yet indexed, and would bend the curve. 
 
 `--tenors` picks the tenors in `real_rates`. `par_sa_pct` is the coupon at which a new issue would
 be worth par, which is what Treasury's real par yields measure.
+
+## 6. A ladder
+
+A ladder is a set of TIPS that mature year by year and are held to maturity, so that the cash
+arrives when it is needed, whatever prices do. State the real cash flow wanted in each year.
+[`examples/data/ladder_needs.csv`](../../examples/data/ladder_needs.csv) asks for 40,000 a year for
+30 years:
+
+```console
+$ fit tips ladder --issues examples/data/tips.csv --cpi examples/data/cpi_u.csv \
+      --needs examples/data/ladder_needs.csv --start 2026-12-31 --asof 2026-12-30
+ladder
+======
+settle                2026-12-31
+ref_cpi                337.49258
+selection          highest-yield
+issues                        27
+cost                  711,934.90
+need                1,200,000.00
+pays                1,122,905.25
+uncovered              93,262.62
+paid_before_start           0.00
+
+cash_flows
+==========
+year  begins           need    coupons  principal       pays  uncovered  issue
+----  ----------  ---------  ---------  ---------  ---------  ---------  ------------
+1     2026-12-31  40,000.00  13,788.47  26,545.66  40,334.13       0.00  TIPS-2027-01
+2     2027-12-31  40,000.00  13,570.23  27,364.40  40,934.63       0.00  TIPS-2028-01
+...
+10    2035-12-31  40,000.00   9,784.06  30,316.50  40,100.56       0.00  TIPS-2036-07
+11    2036-12-31  40,000.00   8,912.46       0.00   8,912.46  31,087.54
+12    2037-12-31  40,000.00   8,912.46       0.00   8,912.46  31,087.54
+13    2038-12-31  40,000.00   8,912.46       0.00   8,912.46  31,087.54
+14    2039-12-31  40,000.00   8,420.60  32,790.66  41,211.26       0.00  TIPS-2040-02
+...
+30    2055-12-31  40,000.00     667.77  39,571.68  40,239.45       0.00  TIPS-2056-02
+
+issues
+======
+id            maturity    coupon_pct  real_price  real_yield_pct  index_ratio    face       cost  year
+------------  ----------  ----------  ----------  --------------  -----------  ------  ---------  ----
+TIPS-2027-01  2027-01-15       1.000    99.93750          2.5380      1.39714  19,000  26,650.98  1
+TIPS-2028-01  2028-01-15       0.625    97.96875          2.6160      1.36822  20,000  26,887.10  2
+...
+```
+
+fit works from the last year to the first. Year 30 needs 40,000: 38,000 of `TIPS-2056-02` repays
+39,571.68 in the dollars of the settlement date and pays 667.77 of coupons in the year, and one lot
+less would fall short. Its coupons then count in every earlier year, so year 29 needs a little less,
+and so on.
+
+Nothing on offer matures in years 11 to 13. They get the coupons of later issues, and a warning
+gives what stays uncovered:
+
+```
+fit: warning: no TIPS on offer is repaid in year 11, which begins 2036-12-31: 31087.54 of 40000.00 is uncovered
+```
+
+fit does not buy more of a neighbouring year to fill a gap, since that means selling before
+maturity at a price nobody knows today. To do it anyway, move the amounts to another year in the
+needs file.
+
+| Option | Meaning |
+|--------|---------|
+| `--select earliest` | buy the first issue to be repaid in a year, not the one that yields most |
+| `--lot 100` | smaller lots, for less surplus; the default is 1,000 |
+| `--write FILE` | also save the ladder as JSON |
+
+### With portable
+
+portable's `spend floor` works out the real cash flow a ladder should pay. fit reads its CSV as it
+is, so no `--start` is needed:
+
+```bash
+spend --port book.port --as-of 2026-12-30 --format csv floor --plan plan.toml > needs.csv
+fit tips ladder --issues tips.csv --cpi cpi.csv --needs needs.csv --asof 2026-12-30 --write ladder.json
+```
+
+In the plan's `[ladder]`, `cash_flows` are the file's `pays` by year, `cost` its `cost` and
+`cost_as_of` its `as_of`. Every amount in the file is text, such as `"711934.90"`, so nothing is
+lost to binary floating point.
 
 For formulas see [METHODOLOGY.md](../METHODOLOGY.md#54-inflation-protected-securities-tips).

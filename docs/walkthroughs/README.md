@@ -11,7 +11,7 @@ commands from the repository root and compare.
 | 3 | [Forecasting](03-forecasting.md) | `fit bond forecast` | project returns to a horizon, attribute them to carry, roll-down and rate moves, run rate and curve scenarios, find breakevens |
 | 4 | [Portfolio valuation and risk](04-portfolio.md) | `fit portfolio value`, `risk`, `scenario`, `cashflows` | mark a book to market and model, aggregate risk, build a key-rate ladder, stress the book, project cashflows, export reports |
 | 5 | [Pre-trade analysis](05-pretrade.md) | `fit pretrade`, `fit bond price --face` | cost a ticket, see a trade's effect on portfolio risk, check a DV01 limit, size a duration-neutral switch, stress the post-trade book |
-| 6 | [TIPS](06-tips.md) | `fit tips index`, `price`, `cashflows`, `curve` | compute index ratios, price a TIPS from its real yield and check it against an auction, list its payments in real terms and in dollars |
+| 6 | [TIPS](06-tips.md) | `fit tips index`, `price`, `cashflows`, `curve`, `ladder` | compute index ratios, price a TIPS from its real yield and check it against an auction, list its payments in real terms and in dollars, fit a real curve, build a ladder |
 
 They are written to be read in order, but each stands alone.
 

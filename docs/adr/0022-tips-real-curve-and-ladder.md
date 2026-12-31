@@ -82,6 +82,11 @@ The decision is delivered in three changes: valuation, the curve, then the ladde
 - **Money is in whole cents.** An issue's cost and each of its payments are rounded to the cent,
   as they would be paid, and totals are sums of those. The report and the file then agree.
 
+- **The schedule** (`--needs`) is CSV: `year` and `amount`, with the first day of each year in
+  `begins` or year 1's in `--start`. `spend floor --format csv` is read unedited. A missing year
+  is refused.
+- **Coupons paid before the first year** are in no year, and are reported apart.
+
 ### The ladder file
 
 `--write FILE` writes JSON, beside the report on standard output.

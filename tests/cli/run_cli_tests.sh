@@ -355,6 +355,33 @@ expect_exit 1 tips curve "${ISSUES[@]}" --settle 2026-12-31 --min-maturity 28Y
 expect_err "svensson real curve: needs at least 6 issues maturing on or after"; expect_no_out
 expect_exit 1 tips curve "${ISSUES[@]}" --settle 2026-12-31 --fit cubic
 
+LADDER=(tips ladder "${ISSUES[@]}" --needs "$DATA/ladder_needs.csv" --asof 2026-12-30)
+LADDER_FILE="$(mktemp)"
+expect_exit 0 "${LADDER[@]}" --start 2026-12-31 --write "$LADDER_FILE"
+expect_out "^cost +711,934\.90$"
+expect_out "^1 +2026-12-31 +40,000\.00 .* 0\.00 +TIPS-2027-01$"
+expect_out "^11 +2036-12-31 +40,000\.00 +8,912\.46 +0\.00 +8,912\.46 +31,087\.54"
+expect_out "^30 .* TIPS-2056-02$"
+[ "$(grep -c "is uncovered" "$ERR")" -eq 3 ] || fail "three gap years should warn"
+grep -q '"cost": "711934.90"' "$LADDER_FILE" || fail "ladder file lacks the cost"
+python3 -c '
+import json, sys
+def refuse(text): sys.exit("a JSON float: " + text)
+ladder = json.load(open(sys.argv[1]), parse_float=refuse)
+sys.exit(len(ladder["cash_flows"]) != 30 or len(ladder["issues"]) != 27)
+' "$LADDER_FILE" || fail "ladder file is not as documented"
+rm -f "$LADDER_FILE"
+expect_exit 1 "${LADDER[@]}"
+expect_err "no 'begins' column, so --start must give"; expect_no_out
+expect_exit 1 "${LADDER[@]}" --start 2026-12-31 --lot 50
+expect_err "multiple of 100"; expect_no_out
+expect_exit 1 "${LADDER[@]}" --start 2026-12-31 --select cheapest
+expect_exit 1 "${LADDER[@]}" --start 2026-12-31 --write "$DATA/no/such/dir.json"
+expect_err "cannot write"; expect_no_out
+expect_exit 2 tips ladder "${ISSUES[@]}" --needs "$DATA/ladder_needs.csv" --start 2026-12-31 \
+    --settle 2026-12-31 --write "$DATA/no.json"
+expect_err "--write needs --asof"; expect_no_out
+
 # ---- portfolio and pretrade ---------------------------------------------------------------
 PORT=(--portfolio "$DATA/portfolio.csv")
 expect_exit 0 portfolio value "${PORT[@]}" "${CURVE[@]}"
