@@ -20,9 +20,9 @@ public:
     /// has more than three decimals, or repeats a month.
     void add(Date month, double cpi);
 
-    /// The index number of `date`'s month: the CPI, or, for a month whose CPI was not reported
-    /// in time, the number Treasury announced in its place, whatever the history holds. Throws
-    /// when there is neither.
+    /// The index number of `date`'s month: the CPI, or, for a month whose CPI BLS corrected or
+    /// did not report in time, the number Treasury uses instead, whatever the history holds.
+    /// Throws when there is neither.
     double index_number(Date date) const;
 
     /// Ref CPI for `date`: on the first of a month, the CPI of the third month before; on

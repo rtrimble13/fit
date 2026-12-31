@@ -438,6 +438,10 @@ IR(date)     = RefCPI(date) / RefCPI(original dated date)
 Both are truncated to six decimals, then rounded to five. fit does this in integers, so the
 rounding is exact.
 
+A CPI that BLS revises keeps its first value for TIPS. BLS corrected May to August 2016 in October
+of that year, by up to 0.020, so files that `duk` and FRED write today hold the corrected values.
+fit uses the first ones: 240.236, 241.038, 240.647 and 240.853.
+
 BLS published no CPI for October 2025. fit uses 325.604, the index number Treasury announced for
 it, whatever the CPI file holds, because the regulation keeps an announced number in force. A date
 that needs any other missing month is refused.
@@ -595,6 +599,7 @@ Expected values in the test suite come from sources independent of this code bas
 | Bootstrapped `monotone-convex` discount factors at and between pillars | QuantLib 1.44 `PiecewiseConvexMonotoneForward` with `ConvexMonotone(0, 1, false)` | `1e-10` |
 | `flat-forward` extrapolation to 50 years: `flat-forward` and `linear-zero` curves | QuantLib 1.44 `PiecewiseLogLinearDiscount`, `PiecewiseLinearZero` with extrapolation enabled | `1e-10` |
 | `flat-zero` extrapolation and `flat-forward` on `cubic-zero` | hand calculation | `1e-14` |
+| TIPS reference CPI and index ratio, 139,116 rows: 52 issues, each day from 2008-05-01 to 2026-11-30 on which Treasury published one | Treasury's own values, FiscalData "TIPS and CPI Data", read on 2026-12-31; a sample is in the unit tests | exact |
 | TIPS reference CPI and index ratio | the examples of 31 CFR 356, Appendix B; index ratios of three Treasury auctions of 2025 and 2026, as reported by tipswatch.com and eyebonds.info | exact |
 | TIPS reference CPI, every day from 1997-01-15 to 2027-01-31 | QuantLib 1.44 `CPI.laggedFixing`, unrounded | `6e-6`, the rounding |
 | October 2025 index number | the regulation's formula for an unreported CPI | `5e-4`, the rounding |

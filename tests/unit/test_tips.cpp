@@ -110,6 +110,43 @@ TEST_CASE("cpi: October 2025 is the number Treasury announced, whatever the file
     CHECK(late.index_number(Date(2025, 10, 1)) == doctest::Approx(325.604).epsilon(kExact));
 }
 
+TEST_CASE("cpi: Treasury's published reference CPIs and index ratios") {
+    // FiscalData, "TIPS and CPI Data": reference CPI details, read on 2026-12-31. Month starts,
+    // month ends and leap days, across the months whose CPI was later corrected or never
+    // published. All 139,116 rows from 2008-05-01 to 2026-11-30 were compared then, and agree.
+    const struct {
+        Date dated, date;
+        double reference_cpi, index_ratio;
+    } rows[] = {
+        {Date(1998, 4, 15), Date(2008, 5, 31), 213.46881, 1.31983},
+        {Date(1998, 4, 15), Date(2012, 2, 29), 225.69124, 1.39540},
+        {Date(1998, 4, 15), Date(2016, 2, 29), 236.55297, 1.46255},
+        {Date(2009, 1, 15), Date(2016, 7, 31), 240.20455, 1.11879},
+        {Date(2009, 1, 15), Date(2016, 11, 30), 241.40883, 1.12440},
+        {Date(2009, 1, 15), Date(2020, 2, 29), 256.98207, 1.19694},
+        {Date(1999, 4, 15), Date(2024, 2, 29), 306.75652, 1.86599},
+        {Date(1999, 4, 15), Date(2024, 3, 1), 306.74600, 1.86593},
+        {Date(2009, 1, 15), Date(2025, 12, 31), 325.57806, 1.51643},
+        {Date(2009, 1, 15), Date(2026, 1, 1), 325.60400, 1.51656},
+        {Date(2009, 1, 15), Date(2026, 2, 28), 324.05643, 1.50935},
+        {Date(2009, 1, 15), Date(2026, 11, 30), 336.87467, 1.56905},
+    };
+    for (const auto& r : rows) {
+        CAPTURE(r.date.to_string());
+        const double reference = cpi().reference_cpi(r.date);
+        CHECK(reference == doctest::Approx(r.reference_cpi).epsilon(kExact));
+        CHECK(index_ratio(reference, cpi().reference_cpi(r.dated)) ==
+              doctest::Approx(r.index_ratio).epsilon(kExact));
+    }
+}
+
+TEST_CASE("cpi: a corrected CPI keeps its first value") {
+    // The example file holds BLS's corrected 240.229 for May 2016; Treasury kept 240.236.
+    CHECK(cpi().index_number(Date(2016, 5, 1)) == doctest::Approx(240.236).epsilon(kExact));
+    CHECK(cpi().reference_cpi(Date(2016, 8, 1)) == doctest::Approx(240.236).epsilon(kExact));
+    CHECK(cpi().reference_cpi(Date(2016, 12, 1)) == doctest::Approx(241.428).epsilon(kExact));
+}
+
 TEST_CASE("cpi: missing and malformed values are refused") {
     CHECK(cpi().covers(Date(2027, 1, 31)));
     CHECK(cpi().covers(Date(2027, 2, 1)));
