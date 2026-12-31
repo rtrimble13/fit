@@ -29,7 +29,7 @@ Methodology decisions referenced here are recorded in the [ADRs](adr/README.md).
 |-----------|-------|--------|
 | M1 | MVP: curves, fixed-rate bonds, horizon analysis, portfolio and pre-trade | Delivered (0.1.0) |
 | M2 | Curve depth | In progress (0.2.0 to 0.7.0 deliver parts of it) |
-| M3 | Instrument coverage | In progress (0.8.0 delivers TIPS valuation) |
+| M3 | Instrument coverage | In progress (0.8.0 delivers TIPS valuation, 0.9.0 a real curve) |
 | M4 | Portfolio and risk depth | Planned |
 | M5 | Integration and performance | Planned |
 | 1.0 | Stability commitment | Planned: released as version 1.0.0 |
@@ -151,7 +151,7 @@ The following are outside the intended scope of `fit` and are not planned:
 | Amortising and sinking-fund bonds | Principal schedules, weighted-average life, factor handling |
 | Callable and puttable bonds | Yield to call/put/worst; option-adjusted spread and effective duration on a short-rate lattice; requires a volatility input and an ADR for the model choice |
 | Inflation-linked bonds | Index ratio with lag and interpolation, real yield, inflation-adjusted accrued and settlement amount. Taken up first, as Operation Longevity Planning's LP-6 (below). *Delivered: `fit tips index`, `price` and `cashflows` ([ADR 0022](adr/0022-tips-real-curve-and-ladder.md), 0.8.0). Open: TIPS in portfolios and horizon analysis.* |
-| TIPS ladder builder | A real curve from TIPS, and a ladder of TIPS held to maturity built to a schedule of real cash flows by year: issues, face amounts, cash flows and cost, written as a file. Operation Longevity Planning's LP-6 (below) |
+| TIPS ladder builder | A real curve from TIPS, and a ladder of TIPS held to maturity built to a schedule of real cash flows by year: issues, face amounts, cash flows and cost, written as a file. Operation Longevity Planning's LP-6 (below). *Delivered: the real curve, `fit tips curve` (0.9.0). Open: the ladder.* |
 | Additional spread measures | G-spread, I-spread, par asset-swap spread |
 | Instrument definition files | Bond terms loaded from a reference-data CSV keyed by identifier, shared by bond, portfolio and pre-trade commands |
 

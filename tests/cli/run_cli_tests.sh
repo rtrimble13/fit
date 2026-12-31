@@ -341,6 +341,20 @@ expect_exit 1 tips price --maturity 2036-01-15 --coupon 1.875 --dated 2026-01-15
     --cpi "$DATA/usd_treasury.csv" --settle 2026-01-30 --yield 2
 expect_err "unknown column 'type'"; expect_no_out
 
+ISSUES=(--issues "$DATA/tips.csv" "${CPI[@]}")
+expect_exit 0 tips curve "${ISSUES[@]}" --asof 2026-12-30
+expect_out "^settle +2026-12-31$"; expect_out "^fit +svensson$"; expect_out "^issues_fitted +44$"
+expect_out "^10Y +2036-12-31 +3\.1567 "
+expect_out "^TIPS-2028-04 .* no$"; expect_out "^TIPS-2028-07 .* yes$"
+expect_exit 0 tips curve "${ISSUES[@]}" --settle 2026-12-31 --fit nelson-siegel \
+    --min-maturity 5Y --tenors 10Y --format csv
+expect_out "^10Y,2036-12-31,3\."
+expect_exit 2 tips curve "${ISSUES[@]}"
+expect_err "give --settle, or --asof"; expect_no_out
+expect_exit 1 tips curve "${ISSUES[@]}" --settle 2026-12-31 --min-maturity 28Y
+expect_err "svensson real curve: needs at least 6 issues maturing on or after"; expect_no_out
+expect_exit 1 tips curve "${ISSUES[@]}" --settle 2026-12-31 --fit cubic
+
 # ---- portfolio and pretrade ---------------------------------------------------------------
 PORT=(--portfolio "$DATA/portfolio.csv")
 expect_exit 0 portfolio value "${PORT[@]}" "${CURVE[@]}"

@@ -29,7 +29,8 @@ Nelson-Siegel and Svensson fits are compared with QuantLib's FittedBondDiscountC
 independent SciPy fit and with a reconstructed data set.
 
 TIPS reference CPIs are compared with QuantLib's CPI.laggedFixing on every day from 1997, and
-real prices and durations with BondFunctions on the real cash flows (ADR 0022).
+real prices and durations with BondFunctions on the real cash flows. The real curve is compared
+with an independent SciPy fit to the example issues' QuantLib cash flows (ADR 0022).
 """
 import json
 import subprocess
@@ -429,5 +430,45 @@ for dated,mat,cpn,settle,y in [("2026-01-15","2036-01-15",1.875,"2026-12-31",2.4
     cmp("real clean "+mat,r["real_clean_price"],ql.BondFunctions.cleanPrice(b,y/100,dcc,ql.Compounded,ql.Semiannual,s),1e-8)
     ir=ql.InterestRate(y/100,dcc,ql.Compounded,ql.Semiannual)
     cmp("real moddur "+mat,r["real_modified_duration"],ql.BondFunctions.duration(b,ir,ql.Duration.Modified,s),1e-8)
+# The real curve (ADR 0022): SciPy least_squares over the same parameters, pricing the example
+# issues' QuantLib cash flows on the model's zero rates. A residual is the price error over the
+# QuantLib duration, in bp, and issues maturing within 18 months are left out.
+settle=D("2026-12-31"); ql.Settings.instance().evaluationDate=settle
+flows=[]
+for q in csv.DictReader(l for l in open(DATA+"tips.csv") if not l.startswith("#")):
+    b,dcc=ql_bond(q["dated"],q["maturity"],float(q["coupon"]),ql.Semiannual,"icma",ql.UnitedStates(ql.UnitedStates.GovernmentBond),ql.Following)
+    plain,_=ql_bond(q["dated"],q["maturity"],float(q["coupon"]),ql.Semiannual,"icma")
+    px=float(q["price"])
+    y=ql.BondFunctions.bondYield(plain,ql.BondPrice(px,ql.BondPrice.Clean),dcc,ql.Compounded,ql.Semiannual,settle,1e-14,1000)
+    dur=ql.BondFunctions.duration(plain,ql.InterestRate(y,dcc,ql.Compounded,ql.Semiannual),ql.Duration.Modified,settle)
+    dirty=px+plain.accruedAmount(settle)
+    cf=[((c.date()-settle)/365,c.amount()) for c in b.cashflows() if c.date()>settle]
+    flows.append((q["id"],D(q["maturity"])>=settle+ql.Period(18,ql.Months),np.array([x[0] for x in cf]),np.array([x[1] for x in cf]),dirty,dur*dirty,y))
+def zeros(x,t,nb):
+    load=lambda u:(1-np.exp(-u))/u
+    r=x[0]+x[1]*load(t/x[nb])
+    for i in range(2,nb): r=r+x[i]*(load(t/x[nb+i-2])-np.exp(-t/x[nb+i-2]))
+    return r
+used=[f for f in flows if f[1]]
+for model in ("nelson-siegel","svensson"):
+    sv=model=="svensson"; nb=4 if sv else 3
+    par=lambda x:list(x[:nb])+[math.exp(v) for v in x[nb:]]
+    def resid(x):
+        return np.array([(d-np.sum(c*np.exp(-zeros(par(x),t,nb)*t)))/s*1e4 for _,_,t,c,d,s,_ in used])
+    grid=[(t1,t2) for t1 in (0.5,1,2,4,8,16) for t2 in (0.5,1,2,4,8,16) if t1!=t2] if sv else [(t,) for t in (0.5,1,2,3,5,8,12)]
+    best=None
+    for g in grid:
+        x0=[used[-1][6],used[0][6]-used[-1][6]]+[0.0]*(nb-2)+[math.log(t) for t in g]
+        lo=[-np.inf]*nb+[math.log(0.05)]*len(g); hi=[np.inf]*nb+[math.log(50)]*len(g)
+        r=least_squares(resid,x0,bounds=(lo,hi),method="trf",xtol=1e-14,ftol=1e-14,gtol=1e-14,max_nfev=300,x_scale="jac")
+        if best is None or r.cost<best.cost: best=r
+    rep=fit("tips","curve","--issues",DATA+"tips.csv","--cpi",cpi_file,"--settle","2026-12-31","--fit",model,"--tenors","2Y,5Y,10Y,20Y,30Y")
+    mine=rep["real_curve"]; xs=par(best.x)
+    x=[mine["beta%d_pct"%i]/100 for i in range(nb)]+[mine["tau1_years"]]+([mine["tau2_years"]] if sv else [])
+    cost=lambda p:float(np.sum(np.array([(d-np.sum(c*np.exp(-zeros(p,t,nb)*t)))/s*1e4 for _,_,t,c,d,s,_ in used])**2))
+    cmp(model+" real curve sum of squares vs scipy",cost(x),cost(xs),1e-8)
+    for n in rep["real_rates"]:
+        t=(D(n["date"])-settle)/365
+        cmp(model+" real zero "+n["tenor"],n["zero_cc_pct"]/100,float(zeros(xs,np.array([t]),nb)[0]),1e-8)
 print(f"{failures} failure(s)")
 sys.exit(1 if failures else 0)

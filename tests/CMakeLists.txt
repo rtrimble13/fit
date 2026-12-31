@@ -7,6 +7,7 @@ add_executable(fit_unit_tests
   unit/test_parametric.cpp
   unit/test_bond.cpp
   unit/test_tips.cpp
+  unit/test_real_curve.cpp
   unit/test_portfolio.cpp
   unit/test_io.cpp
 )

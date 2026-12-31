@@ -1,7 +1,7 @@
 # Walk-through 6: TIPS
 
 This walk-through prices a Treasury inflation-protected security (TIPS), checks it against a real
-auction and lists its payments.
+auction, lists its payments and fits a real curve.
 
 The CPI in [`examples/data/cpi_u.csv`](../../examples/data/cpi_u.csv) is the published series. The
 example is the 10-year TIPS that Treasury auctioned on 22 January 2026: a 1.875% real coupon, dated
@@ -11,6 +11,7 @@ example is the 10-year TIPS that Treasury auctioned on 22 January 2026: a 1.875%
 - [2. Price and settlement amount](#2-price-and-settlement-amount)
 - [3. Real yield from price](#3-real-yield-from-price)
 - [4. Cash flows](#4-cash-flows)
+- [5. A real curve](#5-a-real-curve)
 
 ## 1. The index ratio
 
@@ -123,5 +124,65 @@ payment     coupon_date  real_coupon  real_principal  index_ratio  coupon  princ
 The real columns are in the dollars of the dated date. The others are the dollars Treasury pays,
 known once the CPI for the coupon date is out. At maturity the principal is the larger of the
 adjusted principal and par.
+
+## 5. A real curve
+
+[`examples/data/tips.csv`](../../examples/data/tips.csv) lists TIPS on offer with their real prices.
+The issues are invented, but their maturities follow the market's: two to four a year for ten years,
+none from 2037 to 2039, then one each February.
+
+```console
+$ fit tips curve --issues examples/data/tips.csv --cpi examples/data/cpi_u.csv --asof 2026-12-30
+real_curve
+==========
+settle            2026-12-31
+fit                 svensson
+issues                    51
+issues_fitted             44
+beta0_pct           3.485389
+beta1_pct          -2.836760
+beta2_pct           2.239929
+beta3_pct           2.930626
+tau1_years          5.024837
+tau2_years          0.805208
+rmse_bp               3.4901
+max_abs_error_bp      7.8912
+fit_iterations            30
+
+real_rates
+==========
+tenor  date        zero_cc_pct  zero_sa_pct  par_sa_pct  discount
+-----  ----------  -----------  -----------  ----------  --------
+2Y     2028-12-31       2.3262       2.3398      2.3444  0.954481
+3Y     2029-12-31       2.5004       2.5161      2.5096  0.927668
+5Y     2031-12-31       2.7446       2.7636      2.7484  0.871702
+7Y     2033-12-31       2.9442       2.9660      2.9439  0.813626
+10Y    2036-12-31       3.1567       3.1818      3.1387  0.729108
+20Y    2046-12-31       3.4145       3.4438      3.3749  0.504913
+30Y    2056-12-31       3.4587       3.4887      3.4219  0.354037
+
+issues
+======
+id              maturity    coupon_pct  real_price  real_yield_pct  curve_yield_pct  error_bp  fitted
+--------------  ----------  ----------  ----------  --------------  ---------------  --------  ------
+TIPS-2027-01    2027-01-15       1.000    99.93750          2.5380           0.7491   -178.89  no
+...
+TIPS-2028-04-B  2028-04-15       2.250   100.12500          2.1500           2.1179     -3.21  no
+TIPS-2028-07    2028-07-15       0.250    96.96875          2.2629           2.2156     -4.74  yes
+TIPS-2028-10    2028-10-15       1.500    98.68750          2.2523           2.2909      3.86  yes
+TIPS-2029-01    2029-01-15       1.625    98.62500          2.3186           2.3521      3.36  yes
+...
+```
+
+The curve is a smooth Svensson function, or Nelson-Siegel with `--fit nelson-siegel`, that comes as
+close as it can to every issue's real yield. `error_bp` is the curve's yield less the issue's. A
+positive one marks an issue dear against its neighbours.
+
+Issues maturing within 18 months are shown with `fitted` as `no`. Their yields swing with the season
+and with inflation already known but not yet indexed, and would bend the curve. Change the limit with
+`--min-maturity`.
+
+`--tenors` picks the tenors in `real_rates`. `par_sa_pct` is the coupon at which a new issue would
+be worth par, which is what Treasury's real par yields measure.
 
 For formulas see [METHODOLOGY.md](../METHODOLOGY.md#54-inflation-protected-securities-tips).

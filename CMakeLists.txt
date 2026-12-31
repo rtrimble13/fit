@@ -50,6 +50,7 @@ add_library(fit_core STATIC
   src/bond/horizon.cpp
   src/bond/cpi.cpp
   src/bond/tips.cpp
+  src/bond/real_curve.cpp
   src/portfolio/portfolio.cpp
   src/io/csv.cpp
   src/io/table.cpp

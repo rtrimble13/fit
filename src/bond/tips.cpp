@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <set>
 #include <utility>
 
 namespace fit {
@@ -155,6 +156,35 @@ std::vector<TipsCashflow> tips_cashflows(const Tips& tips, Date settle, const Cp
         out.push_back(f);
     }
     return out;
+}
+
+std::vector<TipsQuote> load_tips_quotes(const std::string& path, const CpiHistory& cpi,
+                                        const Calendar& calendar) {
+    const CsvTable csv = CsvTable::read(path);
+    csv.require_columns_in({"id", "maturity", "coupon", "dated", "ref_cpi", "price"});
+    std::vector<TipsQuote> quotes;
+    std::set<std::string> ids;
+    for (std::size_t i = 0; i < csv.size(); ++i) {
+        try {
+            TipsSpec spec;
+            spec.id = csv.at(i, "id");
+            require(ids.insert(spec.id).second, "issue '" + spec.id + "' is listed twice");
+            spec.maturity = Date::parse(csv.at(i, "maturity"));
+            spec.coupon = parse_double(csv.at(i, "coupon"), "coupon") / 100.0;
+            spec.dated = Date::parse(csv.at(i, "dated"));
+            const auto base = csv.get(i, "ref_cpi");
+            spec.base_reference_cpi =
+                base ? parse_double(*base, "ref_cpi") : cpi.reference_cpi(spec.dated);
+            spec.calendar = calendar;
+            const double price = parse_double(csv.at(i, "price"), "price");
+            require(price > 0.0, "price must be positive");
+            quotes.push_back({Tips(std::move(spec)), price});
+        } catch (const Error& e) {
+            throw Error(csv.where(i) + ": " + e.what());
+        }
+    }
+    require(!quotes.empty(), path + ": no issues");
+    return quotes;
 }
 
 } // namespace fit

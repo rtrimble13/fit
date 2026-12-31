@@ -98,4 +98,16 @@ struct TipsCashflow {
 /// Every payment to a holder who settled on `settle`.
 std::vector<TipsCashflow> tips_cashflows(const Tips& tips, Date settle, const CpiHistory& cpi);
 
+/// A TIPS on offer: its terms and its real clean price per 100.
+struct TipsQuote {
+    Tips tips;
+    double real_clean = 0.0;
+};
+
+/// Reads quotes from CSV with columns `id`, `maturity`, `coupon` (percent), `dated` and `price`
+/// (real, clean), and optionally `ref_cpi`, the reference CPI on the dated date, which is
+/// computed from `cpi` when empty. Ids must differ.
+std::vector<TipsQuote> load_tips_quotes(const std::string& path, const CpiHistory& cpi,
+                                        const Calendar& calendar);
+
 } // namespace fit

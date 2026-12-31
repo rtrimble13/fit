@@ -5,6 +5,7 @@
 #include "fit/time/calendar.hpp"
 #include "fit/time/date.hpp"
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -60,6 +61,20 @@ private:
     ParametricModel model_;
     ParametricParameters parameters_;
 };
+
+/// Residuals of a trial curve against the market, in basis points; the length must not vary.
+using CurveResiduals = std::function<std::vector<double>(const YieldCurve&)>;
+
+struct ParametricSearch {
+    std::shared_ptr<const ParametricCurve> curve;
+    int iterations = 0; ///< Levenberg-Marquardt steps from the best start
+};
+
+/// Finds the parameters that minimise the sum of squared residuals, by the search of ADR 0020:
+/// Levenberg-Marquardt from a fixed grid of starting taus, with beta0 at `level`, beta1 at
+/// `slope` and no curvature. The caller checks that there are enough residuals.
+ParametricSearch search_parametric(Date as_of, ParametricModel model,
+                                   const CurveResiduals& residuals, double level, double slope);
 
 struct FitOptions {
     ParametricModel model = ParametricModel::NelsonSiegel;
